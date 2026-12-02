@@ -210,34 +210,18 @@ export const ScoreService = {
         if (Number(res.Annual) === 20) res.Annual = 2;
         return res;
       }
-      const fromLocal = localStorage.getItem('monthly_coefficients');
-      if (fromLocal) {
-        const res = { ...DEFAULT_MONTHLY_COEFFICIENTS, ...JSON.parse(fromLocal) };
-        if (Number(res.Annual) === 20) res.Annual = 2;
-        return res;
-      }
     } catch (_) {}
     return { ...DEFAULT_MONTHLY_COEFFICIENTS };
   },
 
   getCachedMonthlyCoefficients() {
-    try {
-      const fromLocal = localStorage.getItem('monthly_coefficients');
-      if (fromLocal) {
-        const res = { ...DEFAULT_MONTHLY_COEFFICIENTS, ...JSON.parse(fromLocal) };
-        if (Number(res.Annual) === 20) res.Annual = 2;
-        return res;
-      }
-    } catch (_) {}
     return { ...DEFAULT_MONTHLY_COEFFICIENTS };
   },
 
   async saveMonthlyCoefficients(coefficients) {
     try {
       const merged = { ...DEFAULT_MONTHLY_COEFFICIENTS, ...coefficients };
-      localStorage.setItem('monthly_coefficients', JSON.stringify(merged));
       await SettingsService.set('monthly_coefficients', merged);
-      syncStateManager.markDirty('settings.monthly_coefficients');
       return merged;
     } catch (e) {
       console.warn('Failed to save monthly coefficients:', e);
@@ -471,8 +455,8 @@ export const ScoreService = {
     if (this.isSemesterPeriod(period)) {
       const semMonthsKey = `semester_months_${classId || 'default'}_${period}_${academicYear || 'default'}`;
       try {
-        const fromLocal = localStorage.getItem(semMonthsKey);
-        if (fromLocal) chosenMonths = JSON.parse(fromLocal);
+        const fromDb = await SettingsService.get(semMonthsKey);
+        if (Array.isArray(fromDb)) chosenMonths = fromDb;
       } catch (_) {}
       if (!Array.isArray(chosenMonths)) {
         if (period === 'Semester 1') {

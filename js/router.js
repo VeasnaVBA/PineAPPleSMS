@@ -22,6 +22,7 @@ import { authService } from './services/authService.js';
 import { WorkspaceSetupService } from './services/workspaceSetupService.js';
 import { getIcon } from './components/icons.js';
 import { i18n } from './i18n/i18n.js';
+import { renderLoadingSpinner, startResourcePolling } from './services/resourceService.js';
 
 const routes = {
   dashboard: DashboardPage,
@@ -222,7 +223,15 @@ export class Router {
     }
 
     try {
+      if (!force) {
+        renderLoadingSpinner(this.container);
+      }
       await page.render(this.container);
+      startResourcePolling(() => {
+        if (this.currentRoute && this.currentRoute !== 'scores' && this.currentRoute !== 'attendance') {
+          this.loadRoute(this.currentRoute, true, this.currentRawHash);
+        }
+      }, 60000);
     } catch (err) {
       console.error(`Error rendering page [${routeKey}]:`, err);
       this.container.innerHTML = `

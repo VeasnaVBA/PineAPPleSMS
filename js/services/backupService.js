@@ -191,13 +191,12 @@ export const BackupService = {
     return true;
   },
 
-  // Auto-backup preferences
   getAutoBackupInterval() {
-    return localStorage.getItem('school_auto_backup') || 'off'; // 'off', 'daily', 'weekly'
+    return this._autoBackupInterval || 'off';
   },
 
   setAutoBackupInterval(val) {
-    localStorage.setItem('school_auto_backup', val);
+    this._autoBackupInterval = val || 'off';
   },
 
   // Helpers for Blob <-> Base64

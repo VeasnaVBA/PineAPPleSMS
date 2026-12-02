@@ -274,13 +274,7 @@ export const ReportService = {
     } catch (err) {
       console.warn(`Failed to get report settings for ${reportKey} from db:`, err);
     }
-    // Fallback to localStorage if db query fails or store hasn't initialized
-    try {
-      const local = localStorage.getItem(`report_settings_${reportKey}`);
-      return local ? JSON.parse(local) : null;
-    } catch (_) {
-      return null;
-    }
+    return null;
   },
 
   /**
@@ -309,15 +303,6 @@ export const ReportService = {
     } catch (err) {
       console.warn(`Database put error for report_settings ${reportKey}:`, err);
     }
-    // Also save to localStorage as instant fallback
-    try {
-      localStorage.setItem(`report_settings_${reportKey}`, JSON.stringify(data));
-    } catch (_) {
-      try {
-        const fallbackData = { ...data, savedImages: [] };
-        localStorage.setItem(`report_settings_${reportKey}`, JSON.stringify(fallbackData));
-      } catch (__) {}
-    }
     return data;
   },
 
@@ -332,9 +317,6 @@ export const ReportService = {
     } catch (err) {
       console.warn(`Database delete error for report_settings ${reportKey}:`, err);
     }
-    try {
-      localStorage.removeItem(`report_settings_${reportKey}`);
-    } catch (_) {}
   },
 
   /**

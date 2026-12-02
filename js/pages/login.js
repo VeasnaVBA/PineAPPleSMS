@@ -6,7 +6,6 @@
  */
 import { authService } from '../services/authService.js';
 import { themeService } from '../services/themeService.js';
-import { AdminDataService } from '../services/adminDataService.js';
 import { i18n, t } from '../i18n/i18n.js';
 import { getIcon } from '../components/icons.js';
 import { toast } from '../components/toast.js';
@@ -34,14 +33,14 @@ export class LoginPage {
 
     // Theme-dependent design tokens
     const bgClass = isDark ? 'bg-[#0c0c0e] text-zinc-100' : 'bg-[#f4f4f5] text-zinc-900';
-    const cardBgClass = isDark 
-      ? 'bg-[#18181b] border-zinc-800/80 shadow-2xl' 
+    const cardBgClass = isDark
+      ? 'bg-[#18181b] border-zinc-800/80 shadow-2xl'
       : 'bg-white border-zinc-200/90 shadow-xl shadow-zinc-900/5';
     const brandTextClass = isDark ? 'text-white' : 'text-zinc-900';
     const scanIconClass = isDark ? 'text-zinc-400' : 'text-zinc-500';
     const titleClass = isDark ? 'text-white' : 'text-zinc-900';
     const subtitleClass = isDark ? 'text-zinc-400' : 'text-zinc-500';
-    
+
     // Inputs
     const inputClass = isDark
       ? 'bg-[#27272a] text-white placeholder:text-zinc-500 border border-transparent focus:border-zinc-500 focus:ring-1 focus:ring-zinc-400'
@@ -172,25 +171,6 @@ export class LoginPage {
   }
 
   bindEvents() {
-    // Cloud Sync Accounts click on login page
-    const syncBtn = document.getElementById('btn-login-cloud-sync');
-    const syncText = document.getElementById('btn-login-cloud-sync-text');
-    const syncIcon = syncBtn?.querySelector('.btn-login-sync-icon');
-    syncBtn?.addEventListener('click', async () => {
-      syncBtn.disabled = true;
-      if (syncIcon) syncIcon.innerHTML = getIcon('loader2', 'w-3 h-3 animate-spin');
-      if (syncText) syncText.textContent = i18n.getLocale() === 'km' ? 'កំពុងទាញ...' : 'Syncing...';
-      try {
-        const res = await AdminDataService.pullFromGoogleSheet({ silent: false });
-        if (res.success) {
-          this.render();
-        }
-      } finally {
-        syncBtn.disabled = false;
-        if (syncIcon) syncIcon.innerHTML = getIcon('cloudDownload', 'w-3 h-3');
-        if (syncText) syncText.textContent = i18n.getLocale() === 'km' ? 'Sync គណនី' : 'Sync Sheet';
-      }
-    });
 
     // Password visibility toggle
     const toggleBtn = document.getElementById('btn-toggle-password');

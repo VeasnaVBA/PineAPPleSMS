@@ -10,7 +10,6 @@ import { SearchModal } from './searchModal.js';
 import { NavbarSyncButtons } from './navbar.js?v=3.0.85';
 import { ThemeColorModal } from './themeColorModal.js';
 import { Modal } from './modal.js';
-import { AdminDataService } from '../services/adminDataService.js';
 
 export class Topbar {
   constructor(containerId, sidebar) {
@@ -376,18 +375,15 @@ export class Topbar {
       this.openTeacherDeleteStudentsModal();
     });
 
-    // Sync User Accounts from Drive (in profile menu)
+    // Refresh from Google Sheets (in profile menu)
     const syncUserAccBtn = document.getElementById('btn-topbar-sync-user-accounts');
     syncUserAccBtn?.addEventListener('click', async (e) => {
       e.stopPropagation();
       userMenu?.classList.add('hidden');
       syncUserAccBtn.disabled = true;
       try {
-        const res = await AdminDataService.pullFromGoogleSheet({ silent: false, force: true });
-        if (res?.success) {
-          window.dispatchEvent(new CustomEvent('app:refresh-data'));
-          window.dispatchEvent(new CustomEvent('users:reload'));
-        }
+        window.dispatchEvent(new CustomEvent('app:refresh-data'));
+        window.dispatchEvent(new CustomEvent('users:reload'));
       } finally {
         syncUserAccBtn.disabled = false;
       }

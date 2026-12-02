@@ -100,17 +100,6 @@ class ThemeService {
       const { db } = await import('../database/db.js');
       await db.put('settings', { key: 'theme', value: cleanTheme });
     } catch (_) {}
-
-    try {
-      const { syncStateManager } = await import('./syncStateManager.js');
-      syncStateManager.markDirty('theme.change');
-      syncStateManager.scheduleAutoSync(500);
-    } catch (_) {}
-
-    try {
-      const { AdminDataService } = await import('./adminDataService.js');
-      AdminDataService.queueAutoSync();
-    } catch (_) {}
   }
 
   toggle() {
@@ -176,17 +165,6 @@ class ThemeService {
     try {
       const { db } = await import('../database/db.js');
       await db.put('settings', { key: 'primaryColor', value: hex || '' });
-    } catch (_) {}
-
-    try {
-      const { syncStateManager } = await import('./syncStateManager.js');
-      syncStateManager.markDirty('theme.primaryColor');
-      syncStateManager.scheduleAutoSync(500);
-    } catch (_) {}
-
-    try {
-      const { AdminDataService } = await import('./adminDataService.js');
-      AdminDataService.queueAutoSync();
     } catch (_) {}
   }
 

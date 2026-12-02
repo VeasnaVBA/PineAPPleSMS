@@ -15,8 +15,6 @@ import { db } from '../database/db.js';
 import { Modal } from '../components/modal.js';
 import { StudentFormModal } from '../components/studentFormModal.js?v=3.1.28';
 import { syncStateManager } from '../services/syncStateManager.js';
-import { CloudSyncService } from '../services/cloudSyncService.js';
-import { getCloudSyncUrl } from '../config/cloudSync.js';
 import { toast } from '../components/toast.js';
 import { t, i18n } from '../i18n/i18n.js';
 import { getIcon } from '../components/icons.js';
@@ -4039,11 +4037,7 @@ export const StudentsPage = {
       allProvinces = ['បន្ទាយមានជ័យ', 'បាត់ដំបង', 'កំពង់ចាម', 'កំពង់ឆ្នាំង', 'កំពង់ស្ពឺ', 'កំពង់ធំ', 'កំពត', 'កណ្តាល', 'កោះកុង', 'ក្រចេះ', 'មណ្ឌលគិរី', 'រាជធានីភ្នំពេញ', 'ព្រះវិហារ', 'ព្រៃវែង', 'ពោធិ៍សាត់', 'រតនគិរី', 'សៀមរាប', 'ព្រះសីហនុ', 'ស្ទឹងត្រែង', 'ស្វាយរៀង', 'តាកែវ', 'កែប', 'ប៉ៃលិន', 'ឧត្តរមានជ័យ', 'ត្បូងឃ្មុំ'];
     }
 
-    let savedFilters = {};
-    try {
-      const rawStored = localStorage.getItem('scoresheet_saved_filters');
-      if (rawStored) savedFilters = JSON.parse(rawStored);
-    } catch (_) {}
+    let savedFilters = this._savedScoresheetFilters || {};
 
     const defaultSchoolName = (savedFilters.schoolName && allSchools.some(s => s.name === savedFilters.schoolName))
       ? savedFilters.schoolName
@@ -4080,17 +4074,15 @@ export const StudentsPage = {
     let currentClassName = '';
 
     const persistFilters = () => {
-      try {
-        localStorage.setItem('scoresheet_saved_filters', JSON.stringify({
-          schoolName,
-          schoolProvince,
-          classId: selectedClassId,
-          academicYear: selectedYear,
-          month: selectedMonth,
-          subject: selectedSubject,
-          selectedReportDate: (selectedReportDate instanceof Date) ? selectedReportDate.toISOString() : selectedReportDate
-        }));
-      } catch (_) {}
+      this._savedScoresheetFilters = {
+        schoolName,
+        schoolProvince,
+        classId: selectedClassId,
+        academicYear: selectedYear,
+        month: selectedMonth,
+        subject: selectedSubject,
+        selectedReportDate: (selectedReportDate instanceof Date) ? selectedReportDate.toISOString() : selectedReportDate
+      };
     };
 
     const isStudentInactive = (s) => {
@@ -4130,9 +4122,7 @@ export const StudentsPage = {
       defaultFontFamily: 'Khmer OS Siemreap',
       defaultFontSize: 10,
       onResetFilters: async (viewer) => {
-        try {
-          localStorage.removeItem('scoresheet_saved_filters');
-        } catch (_) {}
+        this._savedScoresheetFilters = {};
         schoolName = currentUser?.school || (allSchools[0]?.name) || (isKm ? 'សាលាបឋមសិក្សា វត្តបូព៌' : 'Wat Bo Primary School');
         const sch = allSchools.find(s => s.name === schoolName);
         schoolProvince = sch?.province || currentUser?.province || 'សៀមរាប';
@@ -6708,39 +6698,8 @@ export const StudentsPage = {
   /**
    * Immediately sync student deletions to Google Drive Sheet (fast DELETE_STUDENTS with pullToDrive fallback)
    */
-  async syncStudentDeletionToSheet(deletedKeys = []) {
-    const isKm = i18n.getLocale() === 'km';
-    try {
-      if (!CloudSyncService.isOnline?.() || !getCloudSyncUrl()) return;
-
-      // Cancel any pending debounced dirty auto-sync so it cannot race with deletion
-      syncStateManager.markClean();
-
-      let ok = false;
-      if (Array.isArray(deletedKeys) && deletedKeys.length > 0 && typeof CloudSyncService.deleteStudentsFromDrive === 'function') {
-        try {
-          ok = await CloudSyncService.deleteStudentsFromDrive(deletedKeys);
-        } catch (_) {
-          ok = false;
-        }
-      }
-
-      if (!ok) {
-        const remaining = await StudentService.getAll();
-        ok = await CloudSyncService.pullToDrive(null, {
-          silent: false,
-          allowEmptyWipe: remaining.length === 0 ? ['students'] : false
-        });
-      }
-
-      if (ok) {
-        syncStateManager.markClean();
-        toast.success(isKm ? 'បានលុបទិន្នន័យសិស្សចេញពី Google Sheet រួចរាល់' : 'Removed deleted student(s) from Google Sheet');
-      }
-    } catch (err) {
-      console.warn('Could not sync student deletion to Sheet:', err);
-      toast.error(isKm ? 'មិនអាចលុបសិស្សចេញពី Google Sheet បានទេ: ' + (err.message || '') : 'Failed to remove student from Google Sheet: ' + (err.message || ''));
-    }
+  async syncStudentDeletionToSheet() {
+    // StudentService.delete / bulkDelete already deletes directly from Google Sheets via /api/students
   },
 
   /**

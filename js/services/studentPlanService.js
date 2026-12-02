@@ -174,12 +174,6 @@ export const StudentPlanService = {
         mapping = typeof rec.value === 'string' ? JSON.parse(rec.value) : rec.value;
       }
     } catch (_) {}
-    try {
-      const local = localStorage.getItem(`student_plan_col_periods_${classId}`) || localStorage.getItem('student_plan_col_periods');
-      if (local) {
-        mapping = { ...JSON.parse(local), ...mapping };
-      }
-    } catch (_) {}
     return mapping || {};
   },
 
@@ -195,8 +189,6 @@ export const StudentPlanService = {
       delete current[colKey];
     }
     try {
-      localStorage.setItem(`student_plan_col_periods_${classId}`, JSON.stringify(current));
-      localStorage.setItem('student_plan_col_periods', JSON.stringify(current));
       await db.put('report_settings', {
         key: `student_plan_col_periods_${classId}`,
         value: JSON.stringify(current),
@@ -261,13 +253,6 @@ export const StudentPlanService = {
         if (Array.isArray(parsed)) return parsed;
       }
     } catch (_) {}
-    try {
-      const local = localStorage.getItem(`student_plan_hidden_subjects_${classId}`);
-      if (local) {
-        const parsed = JSON.parse(local);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch (_) {}
 
     // Default configuration: Show first 10 subjects, hide subjects at index >= 10
     if (Array.isArray(allSubjects) && allSubjects.length > 10) {
@@ -283,7 +268,6 @@ export const StudentPlanService = {
     if (!classId) return;
     const cleanIds = Array.isArray(hiddenIds) ? hiddenIds : [];
     try {
-      localStorage.setItem(`student_plan_hidden_subjects_${classId}`, JSON.stringify(cleanIds));
       await db.put('report_settings', {
         key: `student_plan_hidden_subjects_${classId}`,
         value: JSON.stringify(cleanIds),
@@ -808,16 +792,11 @@ export const StudentPlanService = {
       console.warn('Failed to query report_settings store:', err);
     }
 
-    try {
-      const rawLocal = localStorage.getItem(planKey);
-      if (rawLocal) return JSON.parse(rawLocal);
-    } catch (_) {}
-
     return null;
   },
 
   /**
-   * Save student plan changes to IndexedDB and localStorage
+   * Save student plan changes to Google Sheets
    */
   async saveStudentPlan(classId, studentId, academicYear, planPayload) {
     if (!classId || !studentId) return;
@@ -838,10 +817,6 @@ export const StudentPlanService = {
     } catch (err) {
       console.warn('Error saving plan to report_settings store:', err);
     }
-
-    try {
-      localStorage.setItem(planKey, JSON.stringify(record));
-    } catch (_) {}
 
     return record;
   }

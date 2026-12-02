@@ -16,6 +16,7 @@ import { photoService } from '../services/photoService.js';
 import { authService } from '../services/authService.js';
 import { Modal } from './modal.js';
 import { toast } from './toast.js';
+import { withSaveButton } from '../services/resourceService.js';
 import { t, i18n } from '../i18n/i18n.js';
 import { getIcon } from './icons.js';
 import { calculateAge, toInputDateFormat, formatDisplayDate } from '../utils/dateUtils.js';
@@ -1300,7 +1301,8 @@ export const StudentFormModal = {
     };
 
     // Save button click
-    modal.element.querySelector('#btn-save-student')?.addEventListener('click', async () => {
+    const saveBtnEl = modal.element.querySelector('#btn-save-student');
+    saveBtnEl?.addEventListener('click', async () => {
       const data = await collectFormData();
 
       if (!data.studentId) {
@@ -1315,16 +1317,19 @@ export const StudentFormModal = {
       }
 
       try {
-        if (onSave) {
-          await onSave(data, modal);
-        }
+        await withSaveButton(saveBtnEl, async () => {
+          if (onSave) {
+            await onSave(data, modal);
+          }
+        }, { savingText: 'Saving...' });
       } catch (err) {
         toast.error({ message: err.message });
       }
     });
 
     // Push to School button click (Admissions mode)
-    modal.element.querySelector('#btn-enroll-push')?.addEventListener('click', async () => {
+    const enrollBtnEl = modal.element.querySelector('#btn-enroll-push');
+    enrollBtnEl?.addEventListener('click', async () => {
       const data = await collectFormData();
 
       if (!data.studentId) {
@@ -1339,9 +1344,11 @@ export const StudentFormModal = {
       }
 
       try {
-        if (onEnroll) {
-          await onEnroll(data, modal);
-        }
+        await withSaveButton(enrollBtnEl, async () => {
+          if (onEnroll) {
+            await onEnroll(data, modal);
+          }
+        }, { savingText: 'Saving...' });
       } catch (err) {
         toast.error({ message: err.message });
       }

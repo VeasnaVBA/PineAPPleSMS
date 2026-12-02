@@ -1,82 +1,49 @@
 /**
  * User Management Service
- * Manages user accounts, creation, updates, status toggling, and last-admin protections.
- * Operates specifically on the central SchoolSystem_Global database.
+ * Manages user accounts directly via /api/users (Google Sheets Users tab).
  */
-import { globalDb, deleteWorkspaceDatabase, db } from '../database/db.js';
-import { hashPassword, authService } from './authService.js';
-import { CloudSyncService } from './cloudSyncService.js';
-import { AdminDataService } from './adminDataService.js';
-import { DEFAULT_USERS } from '../config/defaultUsers.js';
+import { globalDb, db } from '../database/db.js';
+import { authService } from './authService.js';
 import { i18n } from '../i18n/i18n.js';
 
 export const UserService = {
-  /**
-   * Get all users from SchoolSystem_Global
-   */
   async getAll() {
     const users = await globalDb.getAll('users');
-    return users.map(u => {
-      const { passwordHash, ...safeUser } = u;
+    return users.map((u) => {
+      const { passwordHash, password, ...safeUser } = u;
       return safeUser;
     });
   },
 
-  /**
-   * Get a user by ID from SchoolSystem_Global
-   */
   async getById(id) {
     const user = await globalDb.get('users', id);
     if (!user) return null;
-    const { passwordHash, ...safeUser } = user;
+    const { passwordHash, password, ...safeUser } = user;
     return safeUser;
   },
 
-  /**
-   * Get raw user with password hash (internal use only)
-   */
   async _getRawById(id) {
     return await globalDb.get('users', id);
   },
 
-  /**
-   * Check if username already exists (case-insensitive & trimmed)
-   */
   async usernameExists(username, excludeId = null) {
     const cleanUsername = (username || '').trim().toLowerCase();
     if (!cleanUsername) return false;
-
     const users = await globalDb.getAll('users');
-    const match = users.find(u => (u.username || '').trim().toLowerCase() === cleanUsername);
+    const match = users.find((u) => (u.username || '').trim().toLowerCase() === cleanUsername);
     if (match) {
-      if (excludeId && match.id === excludeId) return false;
+      if (excludeId && String(match.id) === String(excludeId)) return false;
       return true;
     }
-
-    if (Array.isArray(DEFAULT_USERS)) {
-      const defMatch = DEFAULT_USERS.find(d => (d.username || '').trim().toLowerCase() === cleanUsername);
-      if (defMatch) {
-        if (excludeId && defMatch.id === excludeId) return false;
-        return true;
-      }
-    }
-
     return false;
   },
 
-  /**
-   * Count active Admin accounts
-   */
   async countActiveAdmins() {
     const users = await globalDb.getAll('users');
-    return users.filter(u => u.role === 'ADMIN' && u.status === 'ACTIVE').length;
+    return users.filter((u) => String(u.role || '').toUpperCase() === 'ADMIN' && String(u.status || '').toUpperCase() === 'ACTIVE').length;
   },
 
-  /**
-   * Create a new user account in SchoolSystem_Global
-   * and automatically initialize the user's workspace spreadsheet in Google Drive (SchoolWorkspace_<username>)
-   */
-  async create({ displayName, username, password, role, classId = null }, options = {}) {
+  async create({ displayName, username, password, role, classId = null }) {
     const isKm = i18n?.getLocale?.() === 'km';
     const cleanUsername = (username || '').trim().toLowerCase();
     if (!cleanUsername) {
@@ -99,121 +66,68 @@ export const UserService = {
     const exists = await this.usernameExists(cleanUsername);
     if (exists) {
       throw new Error(
-        isKm 
+        isKm
           ? `ឈ្មោះគណនី "${cleanUsername}" នេះមានរួចហើយ! សូមជ្រើសរើសឈ្មោះផ្សេង។`
           : `Username "${cleanUsername}" is already taken! Please choose another username.`
       );
     }
 
-    const id = 'USR' + String(Date.now()).slice(-6);
-    const passwordHash = await hashPassword(password);
-
     const newUser = {
-      id,
       username: cleanUsername,
       password: password.trim(),
-      passwordHash,
-      displayName: displayName.trim(),
+      displayName: (displayName || cleanUsername).trim(),
       role: cleanRole,
       classId: cleanRole === 'TEACHER' ? classId : null,
       status: 'ACTIVE',
-      permissions: cleanRole === 'ADMIN' ? null : {},
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      lastLogin: null
+      permissions: cleanRole === 'ADMIN' ? null : {}
     };
 
-    await globalDb.put('users', newUser);
-
-    // 1. Automatically create workspace spreadsheet in Google Drive: SchoolWorkspace_<username>
-    let driveResult = null;
-    if (CloudSyncService.isOnline()) {
-      try {
-        if (typeof options.onProgress === 'function') {
-          options.onProgress('creatingDrive');
-        }
-        driveResult = await CloudSyncService.createUserDriveFile(cleanUsername);
-        console.log(`[UserService] Created Google Drive workspace sheet for @${cleanUsername}:`, driveResult);
-      } catch (driveErr) {
-        console.warn(`[UserService] Drive sheet auto-creation note for @${cleanUsername}:`, driveErr);
-        driveResult = { success: false, error: driveErr.message };
-      }
-
-      // 2. Immediately sync new user account to SchoolSystem_AdminData in Google Sheets
-      try {
-        await AdminDataService.saveToGoogleSheet({ silent: true });
-        console.log(`[UserService] Synced new account @${cleanUsername} to SchoolSystem_AdminData on Google Drive.`);
-      } catch (adminSyncErr) {
-        console.warn('[UserService] Admin sheet sync warning:', adminSyncErr);
-      }
-    } else {
-      AdminDataService.queueAutoSync();
-    }
-
-    const { passwordHash: _, ...safeUser } = newUser;
-    return {
-      ...safeUser,
-      driveFileCreated: Boolean(driveResult?.success),
-      driveFileUrl: driveResult?.spreadsheetUrl || null,
-      driveFileName: driveResult?.fileName || `SchoolWorkspace_${cleanUsername}`
-    };
+    await globalDb.add('users', newUser);
+    return await this.getAll();
   },
 
-  /**
-   * Update an existing user account
-   */
   async update(id, { displayName, role, classId = undefined, password = null } = {}) {
     const user = await this._getRawById(id);
     if (!user) throw new Error('User not found.');
 
-    if (displayName) user.displayName = displayName.trim();
+    const updates = { id: user.id };
+    if (displayName) updates.displayName = displayName.trim();
     if (role && ['ADMIN', 'DIRECTOR', 'TEACHER', 'OFFICER'].includes(role)) {
-      // If changing role from ADMIN, verify last admin protection
       if (user.role === 'ADMIN' && role !== 'ADMIN') {
         const activeAdmins = await this.countActiveAdmins();
         if (activeAdmins <= 1) {
           throw new Error('Cannot change the role of the last active Admin account.');
         }
       }
-      user.role = role;
+      updates.role = role;
     }
 
-    if (user.role === 'TEACHER') {
+    const effectiveRole = updates.role || user.role;
+    if (effectiveRole === 'TEACHER') {
       const finalClassId = (classId !== undefined && classId !== null && classId !== '')
         ? classId
         : (classId === '' || classId === null ? null : (user.classId || user.assignedClassId || null));
-      user.classId = finalClassId;
+      updates.classId = finalClassId;
     } else {
-      user.classId = null;
+      updates.classId = null;
     }
 
     if (password && password.trim()) {
       if (password.trim().length < 4) {
         throw new Error('Password must be at least 4 characters long.');
       }
-      user.password = password.trim();
-      user.passwordHash = await hashPassword(password.trim());
+      updates.password = password.trim();
     }
 
-    user.updatedAt = new Date().toISOString();
-    await globalDb.put('users', user);
-
-    // Auto-sync admin database changes to Google Drive
-    AdminDataService.queueAutoSync();
-
-    const { passwordHash: _, ...safeUser } = user;
-    return safeUser;
+    await globalDb.put('users', updates);
+    return await this.getById(id);
   },
 
-  /**
-   * Toggle Active / Disabled account status with Last Admin protection
-   */
   async toggleStatus(id) {
     const user = await this._getRawById(id);
     if (!user) throw new Error('User not found.');
 
     const newStatus = user.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
-
     if (newStatus === 'DISABLED' && user.role === 'ADMIN') {
       const activeAdmins = await this.countActiveAdmins();
       if (activeAdmins <= 1) {
@@ -221,19 +135,10 @@ export const UserService = {
       }
     }
 
-    user.status = newStatus;
-    user.updatedAt = new Date().toISOString();
-    await globalDb.put('users', user);
-
-    // Auto-sync admin database changes to Google Drive
-    AdminDataService.queueAutoSync();
-
+    await globalDb.put('users', { id: user.id, status: newStatus });
     return newStatus;
   },
 
-  /**
-   * Delete user account with Last Admin protection
-   */
   async delete(id) {
     const user = await this._getRawById(id);
     if (!user) throw new Error('User not found.');
@@ -246,101 +151,31 @@ export const UserService = {
     }
 
     await globalDb.delete('users', id);
-
-    // Auto-sync admin database changes to Google Drive
-    AdminDataService.queueAutoSync();
-
     return true;
   },
 
-  /**
-   * Cascading hard-deletion of user account:
-   * 1. Google Drive spreadsheet file (`SchoolWorkspace_<username>`)
-   * 2. Physical IndexedDB database (`SchoolWorkspace_<userId>`)
-   * 3. Global user record (`SchoolSystem_Global.users`)
-   *
-   * @param {Object} targetUser - The user object to delete
-   * @param {Object} [options={}]
-   * @param {boolean} [options.deleteDriveFile=true] - Whether to delete Google Drive backup
-   * @param {boolean} [options.allowLocalFallback=false] - If true, proceed with local delete if Drive is unreachable
-   * @param {Function} [options.onProgress=null] - Progress callback with step string ('deletingDrive' | 'deletingLocal')
-   * @returns {Promise<{success: boolean, driveDeleted: boolean, localDeleted: boolean, userDeleted: boolean}>}
-   */
-  async deleteUserWithData(targetUser, options = {}) {
+  async deleteUserWithData(targetUser) {
     if (!targetUser) throw new Error('Target user is required.');
-
-    // Safeguard 1: Never allow deleting the primary Admin account
     if (targetUser.role === 'ADMIN') {
       throw new Error('Cannot delete the primary Admin account.');
     }
 
-    const {
-      deleteDriveFile = true,
-      allowLocalFallback = false,
-      onProgress = null
-    } = options;
-
-    let driveDeleted = false;
-    let driveError = null;
-
-    // Step A — Remote Google Drive File Deletion
-    if (deleteDriveFile) {
-      if (typeof onProgress === 'function') {
-        onProgress('deletingDrive');
-      }
-
-      if (!CloudSyncService.isOnline()) {
-        if (!allowLocalFallback) {
-          const err = new Error('OFFLINE_DRIVE_UNREACHABLE');
-          err.code = 'OFFLINE';
-          throw err;
-        }
-      } else {
-        try {
-          await CloudSyncService.deleteUserDriveFile(targetUser.username);
-          driveDeleted = true;
-        } catch (err) {
-          console.warn('[CloudSync] Remote Google Drive file deletion warning:', err);
-          driveError = err;
-          if (!allowLocalFallback) {
-            throw err;
-          }
-        }
-      }
-    }
-
-    // Step B — Local IndexedDB Database Drop
-    if (typeof onProgress === 'function') {
-      onProgress('deletingLocal');
-    }
-
-    await deleteWorkspaceDatabase(targetUser.id, targetUser.username);
-
-    // Step C — Remove User Record from Global Database
     await globalDb.delete('users', targetUser.id);
-
-    // Step D — Clear all in-memory and browser caches
     try {
       await authService.clearAllCaches();
     } catch (_) {}
 
-    // Auto-sync admin database changes to Google Drive
-    AdminDataService.queueAutoSync();
-
-    // Optional audit log recording
     try {
       await db.add('activityLogs', {
-        id: 'log_' + Date.now(),
-        action: 'DELETE_USER_CASCADING',
-        timestamp: new Date().toISOString(),
-        details: `Deleted user @${targetUser.username} (${targetUser.role}) with isolated database and ${driveDeleted ? 'Drive cloud file' : 'local data only'}.`
+        action: 'DELETE_USER',
+        module: 'users',
+        details: `Deleted user @${targetUser.username} (${targetUser.role}).`
       });
     } catch (_) {}
 
     return {
       success: true,
-      driveDeleted,
-      driveError,
+      driveDeleted: false,
       localDeleted: true,
       userDeleted: true
     };

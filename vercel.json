@@ -1,23 +1,17 @@
 {
   "version": 2,
-  "builds": [
+  "rewrites": [
     {
-      "src": "**",
-      "use": "@vercel/static"
-    }
-  ],
-  "routes": [
-    {
-      "src": "/(assets|css|js)/(.*)",
-      "dest": "/$1/$2"
+      "source": "/api/(.*)",
+      "destination": "/api/$1"
     },
     {
-      "src": "/favicon.ico",
-      "dest": "/assets/icon.png"
+      "source": "/favicon.ico",
+      "destination": "/assets/icon.png"
     },
     {
-      "src": "/(.*)",
-      "dest": "/index.html"
+      "source": "/((?!api/|assets/|css/|js/).*)",
+      "destination": "/index.html"
     }
   ]
 }

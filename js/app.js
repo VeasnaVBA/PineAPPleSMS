@@ -1,6 +1,6 @@
 /**
  * Main Application Bootstrapper
- * Coordinates theme, database initialization, authentication lifecycle,
+ * Coordinates theme, authentication lifecycle (/api/me),
  * and authenticated application shell.
  */
 import { themeService } from './services/themeService.js';
@@ -8,15 +8,12 @@ import { fontService } from './services/fontService.js';
 import { i18n } from './i18n/i18n.js';
 import { authService } from './services/authService.js';
 import { permissionService } from './services/permissionService.js?v=3.1.41';
-import { db, setSuppressWorkspaceMutation } from './database/db.js';
-import { seedInitialData } from './database/seed.js';
 import { WorkspaceSetupService } from './services/workspaceSetupService.js';
 import { Sidebar } from './components/sidebar.js?v=3.1.41';
 import { Topbar } from './components/topbar.js?v=3.0.88';
 import { Router } from './router.js?v=3.2.04';
 import { LoginPage } from './pages/login.js';
-import { syncStateManager } from './services/syncStateManager.js';
-import { AdminDataService } from './services/adminDataService.js';
+import { stopResourcePolling } from './services/resourceService.js';
 
 class SchoolApp {
   constructor() {
@@ -29,43 +26,13 @@ class SchoolApp {
   async init() {
     console.log('Initializing SmartSchool Management System...');
 
-    // Purge legacy persistent localStorage session so user always logs out when browser is closed
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.removeItem('school_current_user');
-      }
-    } catch (_) {}
-
-    // 1. Initialize Theme, Typography/Fonts, Language, and Sync State Manager
-    themeService.init();
-    fontService.init();
-    i18n.init();
-    syncStateManager.init();
-
-    // 2. Initialize System Database and Default Administrator
-    try {
-      setSuppressWorkspaceMutation(true);
-      await db.open();
-      await seedInitialData();
-      await permissionService.load();
-      
-      // Background pull of latest admin data (settings, users, passwords) from Google Sheet
-      AdminDataService.checkAndSyncOnStartup().catch(e => {
-        console.warn('Initial admin data sync notice:', e);
-      });
-    } catch (err) {
-      console.error('Failed to initialize local IndexedDB:', err);
-    } finally {
-      setSuppressWorkspaceMutation(false);
-      syncStateManager.markClean();
-    }
-
-    // 3. Listen to Auth changes
-    authService.subscribe((user) => {
+    // Listen to Auth changes
+    authService.subscribe(async (user) => {
       if (user) {
-        this.showAppShell();
+        await this.loadUserPreferences();
+        await this.showAppShell();
       } else {
-        // Reset Shell components on logout so fresh ones are mounted on next login
+        stopResourcePolling();
         this.sidebar = null;
         this.topbar = null;
         this.router = null;
@@ -73,31 +40,30 @@ class SchoolApp {
       }
     });
 
-    // 4. Check session
-    if (authService.isAuthenticated()) {
-      const user = authService.getCurrentUser();
-
-      if (user && user.id) {
-        const { initUserDatabase } = await import('./database/db.js');
-        await initUserDatabase(user.id);
-      }
-
-      // Always pull fresh data directly from this account's Google Sheet in Drive before rendering
-      if (typeof navigator !== 'undefined' && navigator.onLine && user && user.role !== 'ADMIN') {
-        try {
-          const { CloudSyncService } = await import('./services/cloudSyncService.js');
-          await CloudSyncService.checkAndSyncOnStartup(user);
-        } catch (cloudErr) {
-          console.warn('Startup workspace sync notice:', cloudErr);
-        }
-      }
-
-      this.showAppShell();
+    // Check existing httpOnly cookie session via /api/me
+    const user = await authService.checkSession();
+    if (user) {
+      await this.loadUserPreferences();
+      await this.showAppShell();
     } else {
+      i18n.init();
       this.showLogin();
     }
 
     console.log('SmartSchool Application ready.');
+  }
+
+  async loadUserPreferences() {
+    try {
+      await Promise.all([
+        permissionService.load().catch(() => {}),
+        themeService.init().catch(() => {}),
+        fontService.init().catch(() => {}),
+        i18n.init().catch(() => {})
+      ]);
+    } catch (err) {
+      console.warn('Could not load user preferences:', err);
+    }
   }
 
   showLogin() {
@@ -107,8 +73,9 @@ class SchoolApp {
     if (appShell) appShell.classList.add('hidden');
     if (loginContainer) {
       loginContainer.classList.remove('hidden');
-      this.loginPage = new LoginPage('login-container', () => {
-        this.showAppShell();
+      this.loginPage = new LoginPage('login-container', async () => {
+        await this.loadUserPreferences();
+        await this.showAppShell();
       });
       this.loginPage.render();
     }
@@ -129,7 +96,6 @@ class SchoolApp {
       defaultRoute = 'teachers';
     }
 
-    // Role-based route guard on shell mount:
     let targetRoute = defaultRoute;
     const currentHash = window.location.hash.replace('#', '').trim();
 
@@ -181,12 +147,10 @@ class SchoolApp {
   }
 }
 
-// Bootstrap on DOM ready or immediately if already loaded
 function bootstrap() {
   const app = new SchoolApp();
-  app.init().catch(err => {
+  app.init().catch((err) => {
     console.error('Fatal initialization error:', err);
-    // Fallback: force show login page on error so screen is never blank
     app.showLogin();
   });
 }
@@ -196,4 +160,3 @@ if (document.readyState === 'loading') {
 } else {
   bootstrap();
 }
-

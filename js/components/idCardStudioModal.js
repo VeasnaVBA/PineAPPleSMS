@@ -12,8 +12,6 @@ import { SchoolService } from '../services/schoolService.js';
 import { toast } from './toast.js';
 import { getIcon } from './icons.js';
 import { i18n } from '../i18n/i18n.js';
-import { CloudSyncService } from '../services/cloudSyncService.js';
-import { getCloudSyncUrl } from '../config/cloudSync.js';
 
 export const IDCardStudioModal = {
   activeOverlay: null,
@@ -309,22 +307,8 @@ export const IDCardStudioModal = {
   _scheduleDriveCardSettingsSync() {
     if (this._driveSyncTimer) {
       clearTimeout(this._driveSyncTimer);
-    }
-    this._driveSyncTimer = setTimeout(() => {
       this._driveSyncTimer = null;
-      try {
-        if (
-          CloudSyncService.isOnline &&
-          CloudSyncService.isOnline() &&
-          getCloudSyncUrl() &&
-          !(CloudSyncService.isBusy && CloudSyncService.isBusy())
-        ) {
-          CloudSyncService.syncCardSettingsToDrive(null, { silent: true }).catch(err => {
-            console.warn('[IDCardStudio] Background sheet sync warning:', err);
-          });
-        }
-      } catch (_) {}
-    }, 1500);
+    }
   },
 
   /**
@@ -4050,15 +4034,6 @@ export const IDCardStudioModal = {
       await this.savePersistedSettings();
       await SettingsService.set('id_card_last_saved_at', new Date().toISOString());
 
-      // Automatically sync card design changes to Google Drive in background if connected
-      try {
-        if (CloudSyncService.isOnline && CloudSyncService.isOnline() && getCloudSyncUrl()) {
-          CloudSyncService.syncCardSettingsToDrive(null, { silent: true }).catch(err => {
-            console.warn('[IDCardStudio] Auto-sync to Google Drive warning:', err);
-          });
-        }
-      } catch (_) {}
-
       // Show success toast
       toast.success(
         isKm 
@@ -4574,74 +4549,21 @@ export const IDCardStudioModal = {
   async syncDesignToGoogleDrive() {
     const isKm = i18n.getLocale() === 'km';
     try {
-      if (!CloudSyncService.isOnline()) {
-        toast.error(isKm ? 'គ្មានការតភ្ជាប់អ៊ីនធឺណិតទេ សូមពិនិត្យមើលបណ្តាញរបស់អ្នក' : 'No internet connection. Please check your network.');
-        return;
-      }
-
-      const endpoint = getCloudSyncUrl();
-      if (!endpoint) {
-        toast.warning(isKm ? 'មិនទាន់បានកំណត់ Google Apps Script URL នៅឡើយទេ' : 'Google Apps Script URL is not configured yet.');
-        CloudSyncService.openConfigModal();
-        return;
-      }
-
-      toast.info(isKm ? 'កំពុងធ្វើសមកាលកម្មការរចនាកាតទៅ Google Drive...' : 'Syncing card design to Google Drive...');
-
-      // Save current configuration first
       await this.savePersistedSettings();
-
-      // Trigger Drive sync for card templates/design AND student photos & QR codes to user's Drive sheet
-      const success = await CloudSyncService.syncCardSettingsToDrive(null, { silent: false });
-      const dataSuccess = await CloudSyncService.pullToDrive(null, { silent: true });
-      if (success) {
-        toast.success(
-          isKm
-            ? (dataSuccess
-                ? 'បានរក្សាទុកគំរូកាត និងរូបថត/QR សិស្សទៅ Google Drive ដោយជោគជ័យ!'
-                : 'បានធ្វើសមកាលកម្មការរចនាកាតទៅ Google Drive ដោយជោគជ័យ!')
-            : (dataSuccess
-                ? 'Card template and student photos/QR synced to Google Drive!'
-                : 'Card design synced to Google Drive successfully!')
-        );
-      }
+      toast.success(isKm ? 'បានរក្សាទុកការរចនាកាតទៅ Google Sheets ដោយជោគជ័យ!' : 'Card design saved to Google Sheets!');
     } catch (err) {
-      console.error('Error syncing design to Drive:', err);
-      toast.error(isKm ? 'បរាជ័យក្នុងការធ្វើសមកាលកម្មទៅ Drive: ' + (err.message || '') : 'Failed to sync to Drive: ' + (err.message || ''));
+      toast.error(isKm ? 'បរាជ័យក្នុងការរក្សាទុក: ' + (err.message || '') : 'Failed to save: ' + (err.message || ''));
     }
   },
 
-  /**
-   * Pull latest card design and templates from Google Drive onto this device (e.g. Phone)
-   */
   async pullDesignFromGoogleDrive() {
     const isKm = i18n.getLocale() === 'km';
     try {
-      if (!CloudSyncService.isOnline()) {
-        toast.error(isKm ? 'គ្មានការតភ្ជាប់អ៊ីនធឺណិតទេ សូមពិនិត្យមើលបណ្តាញរបស់អ្នក' : 'No internet connection. Please check your network.');
-        return;
-      }
-
-      const endpoint = getCloudSyncUrl();
-      if (!endpoint) {
-        toast.warning(isKm ? 'មិនទាន់បានកំណត់ Google Apps Script URL នៅឡើយទេ' : 'Google Apps Script URL is not configured yet.');
-        CloudSyncService.openConfigModal();
-        return;
-      }
-
-      toast.info(isKm ? 'កំពុងទាញយកការរចនាកាតពី Google Drive...' : 'Pulling card design from Google Drive...');
-
-      // Fetch from Drive and restore into local IndexedDB
-      const success = await CloudSyncService.pullCardSettingsFromDrive(null, { silent: false });
-      if (success) {
-        // Reload settings and re-render modal
-        await this.loadPersistedSettings();
-        this.renderModal();
-        toast.success(isKm ? 'បានទាញយកការរចនាកាតពី Google Drive ដោយជោគជ័យ!' : 'Card design pulled from Google Drive successfully!');
-      }
+      await this.loadPersistedSettings();
+      this.renderModal();
+      toast.success(isKm ? 'បានទាញយកការរចនាកាតពី Google Sheets ដោយជោគជ័យ!' : 'Card design reloaded from Google Sheets!');
     } catch (err) {
-      console.error('Error pulling design from Drive:', err);
-      toast.error(isKm ? 'បរាជ័យក្នុងការទាញយកពី Drive: ' + (err.message || '') : 'Failed to pull from Drive: ' + (err.message || ''));
+      toast.error(isKm ? 'បរាជ័យក្នុងការទាញយក: ' + (err.message || '') : 'Failed to reload: ' + (err.message || ''));
     }
   },
 
@@ -4731,18 +4653,11 @@ export const IDCardStudioModal = {
         await SettingsService.setCardSetting('id_card_saved_templates', templates);
         await this.savePersistedSettings();
 
-        let syncedToSheet = false;
-        try {
-          if (CloudSyncService.isOnline?.() && getCloudSyncUrl()) {
-            syncedToSheet = await CloudSyncService.syncCardSettingsToDrive(null, { silent: true });
-          }
-        } catch (_) {}
-
         closeDialog();
         toast.success(
           isKm
-            ? (syncedToSheet ? `បានរក្សាទុកគំរូ "${name}" ទៅ Sheet ដោយជោគជ័យ!` : `បានរក្សាទុកគំរូ "${name}" ដោយជោគជ័យ!`)
-            : (syncedToSheet ? `Template "${name}" saved to account Sheet!` : `Template "${name}" saved successfully!`)
+            ? `បានរក្សាទុកគំរូ "${name}" ទៅ Google Sheet ដោយជោគជ័យ!`
+            : `Template "${name}" saved to Google Sheets!`
         );
       } catch (err) {
         toast.error(isKm ? 'បរាជ័យក្នុងការរក្សាទុកគំរូ: ' + err.message : 'Failed to save template: ' + err.message);
@@ -4767,9 +4682,6 @@ export const IDCardStudioModal = {
 
     let templates = [];
     try {
-      if (CloudSyncService.isOnline?.() && getCloudSyncUrl()) {
-        await CloudSyncService.pullCardSettingsFromDrive(null, { silent: true }).catch(() => {});
-      }
       let raw = await SettingsService.getCardSetting('id_card_saved_templates');
       if (typeof raw === 'string') {
         try { raw = JSON.parse(raw); } catch (_) {}

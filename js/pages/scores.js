@@ -126,7 +126,7 @@ export const ScoresPage = {
     searchQuery: '',
     sortField: 'lastNameKh',
     sortDir: 'asc',
-    subjectExtraCol: localStorage.getItem('scores_subject_extra_col') || 'none', // 'none' | 'rank' | 'grade' | 'both'
+    subjectExtraCol: 'none', // 'none' | 'rank' | 'grade' | 'both'
     semesterMonths: [null, null, null, null, null, null],
     _monthAveragesCache: {},
     _semesterExamAveragesCache: new Map(),
@@ -463,16 +463,13 @@ export const ScoresPage = {
     return `semester_months_${clsId}_${semester}_${yr}`;
   },
 
-  loadSemesterMonths() {
+  async loadSemesterMonths() {
     const key = this.getSemesterStorageKey();
     try {
-      const raw = localStorage.getItem(key);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length === 6) {
-          this.state.semesterMonths = parsed;
-          return;
-        }
+      const saved = await SettingsService.get(key);
+      if (Array.isArray(saved) && saved.length === 6) {
+        this.state.semesterMonths = saved;
+        return;
       }
     } catch (_) {}
 
@@ -489,7 +486,6 @@ export const ScoresPage = {
   async saveSemesterMonths() {
     const key = this.getSemesterStorageKey();
     try {
-      localStorage.setItem(key, JSON.stringify(this.state.semesterMonths));
       await SettingsService.set(key, this.state.semesterMonths);
     } catch (_) {}
   },
@@ -583,7 +579,7 @@ export const ScoresPage = {
     }
 
     if (isSemester) {
-      this.loadSemesterMonths();
+      await this.loadSemesterMonths();
       await this.prefetchSemesterMonthlyAverages();
       await this.prefetchSemesterExamAverages();
     }
@@ -2194,7 +2190,6 @@ export const ScoresPage = {
       const nextMode = cycle[currentMode] || 'none';
 
       this.state.subjectExtraCol = nextMode;
-      localStorage.setItem('scores_subject_extra_col', nextMode);
       this.updateSubjectExtraColBtn();
       this.renderHeader();
       this.renderRows();
@@ -3637,7 +3632,7 @@ export const ScoresPage = {
     let selectedPeriod = this.state.selectedPeriod || 'October';
     let selectedReportDate = new Date();
     let currentClassName = '';
-    let headerBgColor = localStorage.getItem('score_result_2row_header_bg') || '#0045ff';
+    let headerBgColor = window.__scoreResult2RowHeaderBg || '#0045ff';
 
     const getContrastTextColor = (hexColor) => {
       if (!hexColor || hexColor === 'transparent') return '#000000';
@@ -4042,9 +4037,7 @@ export const ScoresPage = {
         const applyHeaderColorToReport = (newColor) => {
           if (!newColor) return;
           headerBgColor = newColor;
-          try {
-            localStorage.setItem('score_result_2row_header_bg', headerBgColor);
-          } catch (_) {}
+          window.__scoreResult2RowHeaderBg = headerBgColor;
           if (viewer) {
             viewer.savedHeaderBgColor = headerBgColor;
           }
@@ -4218,7 +4211,7 @@ export const ScoresPage = {
 
               const hRow = ws.addRow(exportHeaders);
               hRow.height = 30;
-              const curHeaderHex = (localStorage.getItem('score_result_2row_header_bg') || headerBgColor || '#0045ff').replace('#', '').toUpperCase();
+              const curHeaderHex = (window.__scoreResult2RowHeaderBg || headerBgColor || '#0045ff').replace('#', '').toUpperCase();
               const curHeaderBgArgb = curHeaderHex.length === 6 ? `FF${curHeaderHex}` : 'FF0045FF';
               const curHeaderFgArgb = getContrastTextColor(`#${curHeaderHex}`) === '#000000' ? 'FF0F172A' : 'FFFFFFFF';
               hRow.eachCell((cell, colNum) => {
@@ -4386,7 +4379,7 @@ export const ScoresPage = {
         const rightRowsHtml = rightStudents.map((r, idx) => buildRow(r, halfCount + idx)).join('');
 
         // 10. Two-Level Table Header Matching User Specification (Compact Height & Customizable Header Color)
-        const activeHeaderBg = localStorage.getItem('score_result_2row_header_bg') || viewer?.savedHeaderBgColor || headerBgColor || '#0045ff';
+        const activeHeaderBg = window.__scoreResult2RowHeaderBg || viewer?.savedHeaderBgColor || headerBgColor || '#0045ff';
         headerBgColor = activeHeaderBg;
         const activeHeaderFg = getContrastTextColor(activeHeaderBg);
         const theadHtml = `
@@ -4584,8 +4577,8 @@ export const ScoresPage = {
     schoolName = defaultSchoolName;
     schoolProvince = matchedSchool?.province || currentUser?.province || 'ភ្នំពេញ';
 
-    let schoolEnglishName = localStorage.getItem('honor_roll_school_en') || 'SAI School';
-    let schoolLogoDataUrl = localStorage.getItem('honor_roll_school_logo') || '';
+    let schoolEnglishName = 'SAI School';
+    let schoolLogoDataUrl = '';
 
     let selectedClassId = this.state.selectedClassId;
     if (!selectedClassId || !classes.some(c => String(c.id).trim() === String(selectedClassId).trim())) {
@@ -4768,9 +4761,7 @@ export const ScoresPage = {
       const rankKh = toKhmerNumerals(rankNum);
       const fullName = stu?.khmerFullName || stu?.englishName || 'ឈ្មោះសិស្ស';
       const studentId = stu?.studentId || '';
-      const savedCustomPhoto = studentId
-        ? (localStorage.getItem(`honor_roll_photo_${studentId}`) || stu?.photo || '')
-        : (localStorage.getItem(`honor_roll_slot_photo_${slotIdx}`) || '');
+      const savedCustomPhoto = studentId ? (stu?.photo || '') : '';
 
       return `
         <div class="honor-roll-student-card flex flex-col items-center select-none" data-slot-index="${slotIdx}" data-student-id="${escapeHtml(studentId)}" style="position: relative; width: 178px;">
@@ -5140,11 +5131,8 @@ export const ScoresPage = {
             ? ['October', 'November', 'December', 'January', 'February', null]
             : ['March', 'April', 'May', 'June', 'July', null];
           try {
-            const raw = localStorage.getItem(semKey);
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (Array.isArray(parsed) && parsed.length === 6) semMonths = parsed;
-            }
+            const parsed = await SettingsService.get(semKey);
+            if (Array.isArray(parsed) && parsed.length === 6) semMonths = parsed;
           } catch (_) {}
 
           const monthMaps = {};
@@ -5429,7 +5417,6 @@ export const ScoresPage = {
 
             // Persist photo to IndexedDB student record + localStorage
             if (stuId) {
-              try { localStorage.setItem(`honor_roll_photo_${stuId}`, dataUrl); } catch (_) {}
               try {
                 const stuRecord = await db.get('students', stuId);
                 if (stuRecord) {
@@ -5437,8 +5424,6 @@ export const ScoresPage = {
                   await db.put('students', stuRecord);
                 }
               } catch (_) {}
-            } else if (slotIdx !== null) {
-              try { localStorage.setItem(`honor_roll_slot_photo_${slotIdx}`, dataUrl); } catch (_) {}
             }
 
             viewer?.saveStateForUndo?.();

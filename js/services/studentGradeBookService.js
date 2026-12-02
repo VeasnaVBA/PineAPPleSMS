@@ -76,13 +76,6 @@ export const StudentGradeBookService = {
         if (Array.isArray(parsed)) return parsed;
       }
     } catch (_) {}
-    try {
-      const raw = localStorage.getItem(`student_gradebook_hidden_subjects_${classId}`);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch (_) {}
     return [];
   },
 
@@ -104,9 +97,6 @@ export const StudentGradeBookService = {
     } catch (err) {
       console.warn('Failed to save gradebook hidden subjects to DB:', err);
     }
-    try {
-      localStorage.setItem(key, JSON.stringify(payload));
-    } catch (_) {}
     return payload;
   },
 

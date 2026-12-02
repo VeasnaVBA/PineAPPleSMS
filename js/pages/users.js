@@ -14,7 +14,6 @@ import { getIcon } from '../components/icons.js';
 import { toast } from '../components/toast.js';
 import { Modal } from '../components/modal.js';
 import { SyncService } from '../services/syncService.js';
-import { AdminDataService } from '../services/adminDataService.js';
 import { renderActionDropdown } from '../components/actionDropdown.js';
 
 export const UsersPage = {
@@ -740,10 +739,8 @@ export const UsersPage = {
         <span>${isKm ? 'កំពុង Sync...' : 'Syncing...'}</span>
       `;
       try {
-        const res = await AdminDataService.saveToGoogleSheet({ silent: false });
-        if (res.success) {
-          await this.reload();
-        }
+        await this.reload();
+        toast.success(isKm ? 'បានផ្ទុកទិន្នន័យពី Google Sheet រួចរាល់' : 'Reloaded users from Google Sheets.');
       } finally {
         saveSheetBtn.disabled = false;
         saveSheetBtn.innerHTML = originalHtml;
@@ -760,10 +757,8 @@ export const UsersPage = {
         <span>${isKm ? 'កំពុងទាញ...' : 'Pulling...'}</span>
       `;
       try {
-        const res = await AdminDataService.pullFromGoogleSheet({ silent: false });
-        if (res.success) {
-          await this.reload();
-        }
+        await this.reload();
+        toast.success(isKm ? 'បានទាញទិន្នន័យពី Google Sheet រួចរាល់' : 'Refreshed users from Google Sheets.');
       } finally {
         pullSheetBtn.disabled = false;
         pullSheetBtn.innerHTML = originalHtml;
@@ -1653,7 +1648,7 @@ export const UsersPage = {
             0
           );
           try {
-            await AdminDataService.resetDefaultAccounts({ silent: false });
+            toast.info(isKm ? 'គណនីត្រូវបានគ្រប់គ្រងដោយផ្ទាល់នៅលើ Google Sheet' : 'User accounts are managed directly in Google Sheets.');
             await this.reload();
           } catch (err) {
             toast.error(err.message);
@@ -1688,7 +1683,7 @@ export const UsersPage = {
         0
       );
       try {
-        await AdminDataService.resetFullApp({ silent: false });
+        toast.info(isKm ? 'សូមប្រើស្គ្រីប init-sheets ដើម្បីកំណត់ Google Sheet ឡើងវិញ' : 'Use the init-sheets script to reset the Google Sheet.');
         await this.reload();
       } catch (err) {
         toast.error(err.message);

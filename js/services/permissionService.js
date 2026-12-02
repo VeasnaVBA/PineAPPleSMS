@@ -351,12 +351,6 @@ class PermissionService {
       console.warn('Could not write to activityLogs:', e);
     }
 
-    if (options.syncToCloud !== false) {
-      import('./adminDataService.js').then(({ AdminDataService }) => {
-        AdminDataService.queueAutoSync();
-      }).catch(() => {});
-    }
-
     this.notify();
     return this.customPermissions;
   }

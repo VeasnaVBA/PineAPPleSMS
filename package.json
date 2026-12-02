@@ -21,11 +21,15 @@
   ],
   "author": "SchoolFlow Team",
   "license": "MIT",
-  "dependencies": {},
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "googleapis": "^190.0.0",
+    "jsonwebtoken": "^9.0.3"
+  },
   "devDependencies": {
+    "@vitejs/plugin-react": "^6.2.1",
     "electron": "^44.3.0",
     "electron-builder": "^26.15.3",
-    "@vitejs/plugin-react": "^6.2.1",
     "exceljs": "^4.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

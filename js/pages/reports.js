@@ -420,15 +420,15 @@ export const ReportsPage = {
             ${rows.map(row => `
               <tr class="hover:bg-muted/30">
                 ${headers.map(h => {
-                  const val = row[h.key] ?? '—';
-                  const isRank = h.key === 'rank';
-                  const isGrade = h.key === 'grade';
-                  return `
+      const val = row[h.key] ?? '—';
+      const isRank = h.key === 'rank';
+      const isGrade = h.key === 'grade';
+      return `
                     <td class="px-3 py-2 ${isRank ? 'font-bold text-primary font-mono' : ''} ${isGrade ? 'font-bold' : ''}">
                       ${val}
                     </td>
                   `;
-                }).join('')}
+    }).join('')}
               </tr>
             `).join('')}
           </tbody>
@@ -442,13 +442,13 @@ export const ReportsPage = {
    */
   async openStudentPlanViewer() {
     if (typeof window !== 'undefined') {
-      window.toggleSeipBaselineMode = function(e) {
+      window.toggleSeipBaselineMode = function (e) {
         if (e) {
           if (typeof e.preventDefault === 'function') e.preventDefault();
           if (typeof e.stopPropagation === 'function') e.stopPropagation();
         }
 
-        const currentMode = localStorage.getItem('seip_baseline_mode') || 'both';
+        const currentMode = this._seipBaselineMode || 'both';
         // Cycle: score -> grade -> both -> score ...
         let nextMode = 'score';
         if (currentMode === 'score') {
@@ -459,7 +459,7 @@ export const ReportsPage = {
           nextMode = 'score';
         }
 
-        localStorage.setItem('seip_baseline_mode', nextMode);
+        this._seipBaselineMode = nextMode;
 
         const cells = document.querySelectorAll('.seip-baseline-cell');
         cells.forEach(cell => {
@@ -478,8 +478,8 @@ export const ReportsPage = {
 
         toast.success(
           nextMode === 'score' ? '1. បង្ហាញតែពិន្ទុ (Score only)' :
-          nextMode === 'grade' ? '2. បង្ហាញតែកម្រិត (Grade only)' :
-          '3. បង្ហាញពិន្ទុ និងកម្រិត (Score and Grade)'
+            nextMode === 'grade' ? '2. បង្ហាញតែកម្រិត (Grade only)' :
+              '3. បង្ហាញពិន្ទុ និងកម្រិត (Score and Grade)'
         );
       };
 
@@ -495,13 +495,13 @@ export const ReportsPage = {
         });
       }
 
-      window.toggleSeipFinalActualMode = function(e) {
+      window.toggleSeipFinalActualMode = function (e) {
         if (e) {
           if (typeof e.preventDefault === 'function') e.preventDefault();
           if (typeof e.stopPropagation === 'function') e.stopPropagation();
         }
 
-        const currentMode = localStorage.getItem('seip_final_actual_mode') || 'both';
+        const currentMode = this._seipFinalActualMode || 'both';
         // Cycle: score -> grade -> both -> score ...
         let nextMode = 'score';
         if (currentMode === 'score') {
@@ -512,7 +512,7 @@ export const ReportsPage = {
           nextMode = 'score';
         }
 
-        localStorage.setItem('seip_final_actual_mode', nextMode);
+        this._seipFinalActualMode = nextMode;
 
         const cells = document.querySelectorAll('.seip-final-actual-cell');
         cells.forEach(cell => {
@@ -536,8 +536,8 @@ export const ReportsPage = {
 
         toast.success(
           nextMode === 'score' ? 'កម្រិតពិន្ទុចុងឆ្នាំ (ជាក់ស្តែង): ១. បង្ហាញតែពិន្ទុ (Score only)' :
-          nextMode === 'grade' ? 'កម្រិតពិន្ទុចុងឆ្នាំ (ជាក់ស្តែង): ២. បង្ហាញតែកម្រិត (Grade only)' :
-          'កម្រិតពិន្ទុចុងឆ្នាំ (ជាក់ស្តែង): ៣. បង្ហាញពិន្ទុ និងកម្រិត (Score and Grade)'
+            nextMode === 'grade' ? 'កម្រិតពិន្ទុចុងឆ្នាំ (ជាក់ស្តែង): ២. បង្ហាញតែកម្រិត (Grade only)' :
+              'កម្រិតពិន្ទុចុងឆ្នាំ (ជាក់ស្តែង): ៣. បង្ហាញពិន្ទុ និងកម្រិត (Score and Grade)'
         );
       };
 
@@ -562,7 +562,7 @@ export const ReportsPage = {
     let activePlanClassId = currentClassId;
 
     if (typeof window !== 'undefined') {
-      window.openSeipMonthPicker = async function(e, colKey, defaultLabel) {
+      window.openSeipMonthPicker = async function (e, colKey, defaultLabel) {
         if (e) {
           if (typeof e.preventDefault === 'function') e.preventDefault();
           if (typeof e.stopPropagation === 'function') e.stopPropagation();
@@ -611,14 +611,14 @@ export const ReportsPage = {
                 </div>
                 <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
                   ${monthPeriods.map(p => {
-                    const isSelected = Boolean(currentPeriodId && (currentPeriodId === p.id || currentPeriodId === p.nameKm));
-                    return `
+          const isSelected = Boolean(currentPeriodId && (currentPeriodId === p.id || currentPeriodId === p.nameKm));
+          return `
                       <button type="button" class="btn-period-select px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer transition-all flex flex-col items-center justify-center gap-0.5 ${isSelected ? 'bg-primary text-primary-foreground font-bold border-primary shadow-sm' : 'bg-card border-border hover:bg-muted hover:border-primary/50 text-foreground'}" data-period-id="${escapeHtml(p.id)}" data-period-name="${escapeHtml(p.nameKm)}">
                         <span>${escapeHtml(p.nameKm)}</span>
                         <span class="text-[9.5px] opacity-75">${escapeHtml(p.nameEn)}</span>
                       </button>
                     `;
-                  }).join('')}
+        }).join('')}
                 </div>
               </div>
 
@@ -629,14 +629,14 @@ export const ReportsPage = {
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   ${examPeriods.map(p => {
-                    const isSelected = currentPeriodId && (currentPeriodId === p.id || currentPeriodId === p.nameKm);
-                    return `
+          const isSelected = currentPeriodId && (currentPeriodId === p.id || currentPeriodId === p.nameKm);
+          return `
                       <button type="button" class="btn-period-select px-3 py-2.5 rounded-xl border text-xs font-medium cursor-pointer transition-all flex flex-col items-center justify-center gap-0.5 ${isSelected ? 'bg-primary text-primary-foreground font-bold border-primary shadow-sm' : 'bg-card border-border hover:bg-muted hover:border-primary/50 text-foreground'}" data-period-id="${escapeHtml(p.id)}" data-period-name="${escapeHtml(p.nameKm)}">
                         <span class="font-bold">${escapeHtml(p.nameKm)}</span>
                         <span class="text-[9.5px] opacity-75">${escapeHtml(p.nameEn)}</span>
                       </button>
                     `;
-                  }).join('')}
+        }).join('')}
                 </div>
               </div>
             </div>
@@ -701,7 +701,7 @@ export const ReportsPage = {
     let studentsInClass = await StudentPlanService.getClassStudents(currentClassId);
     let currentStudentId = this.state.selectedStudentId || studentsInClass[0]?.studentId || null;
     const activeYear = this.state.activeYear;
-    const isKm = (localStorage.getItem('school_lang') || 'km') === 'km';
+    const isKm = i18n.getLocale() === 'km';
     const classes = this.state.classes;
     const isTeacher = authService.isTeacher();
 
@@ -842,9 +842,9 @@ export const ReportsPage = {
               <!-- Subject Checkboxes List -->
               <div class="p-3 sm:p-4 overflow-y-auto flex-1 space-y-1.5 divide-y divide-border/40" id="sub-modal-list">
                 ${allSubs.map((sub, idx) => {
-                  const sId = sub.id || sub.code || sub.name;
-                  const isChecked = !hiddenSet.has(sId) && !hiddenSet.has(sub.id) && !hiddenSet.has(sub.code);
-                  return `
+            const sId = sub.id || sub.code || sub.name;
+            const isChecked = !hiddenSet.has(sId) && !hiddenSet.has(sub.id) && !hiddenSet.has(sub.code);
+            return `
                     <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl hover:bg-muted/50 cursor-pointer transition-colors select-none group border border-transparent hover:border-border/40">
                       <div class="flex items-center gap-2.5 min-w-0">
                         <input type="checkbox" class="sub-checkbox w-4 h-4 rounded text-primary focus:ring-primary cursor-pointer accent-primary" style="accent-color: hsl(var(--primary));" data-subject-id="${escapeHtml(sId)}" ${isChecked ? 'checked' : ''}>
@@ -859,7 +859,7 @@ export const ReportsPage = {
                       </span>
                     </label>
                   `;
-                }).join('')}
+          }).join('')}
               </div>
 
               <!-- Footer -->
@@ -963,14 +963,14 @@ export const ReportsPage = {
         const lunarDateText = formatKhmerLunarDate(reportDateObj) || '';
         const solarDateText = formatKhmerSolarDate(reportDateObj) || '';
         const scaleMatrix = StudentPlanService.getScoreScaleMatrix();
-        const schoolDisplayName = (school.nameKm && school.nameKm !== '—') 
-          ? school.nameKm 
+        const schoolDisplayName = (school.nameKm && school.nameKm !== '—')
+          ? school.nameKm
           : (this.state.schoolNameKm || 'សាលារៀន');
 
         // Clean up any lingering baseline popover
         document.getElementById('seip-baseline-menu')?.remove();
-        let currentBaselineMode = localStorage.getItem('seip_baseline_mode') || 'both';
-        let currentFinalActualMode = localStorage.getItem('seip_final_actual_mode') || 'both';
+        let currentBaselineMode = this._seipBaselineMode || 'both';
+        let currentFinalActualMode = this._seipFinalActualMode || 'both';
 
         const renderBaselineHtml = (subItem, mode = currentBaselineMode) => {
           const score = escapeHtml(subItem.baselineScore !== undefined && subItem.baselineScore !== null ? String(subItem.baselineScore) : '0');
@@ -1205,17 +1205,17 @@ export const ReportsPage = {
                 </tr>
                 <tr class="bg-gray-50 text-center font-bold text-[7.5px]" style="min-height: 18px; border-bottom: 1px solid #000000 !important;">
                   ${(planData.months || StudentPlanService.getMonths()).map(m => {
-                    const periodName = m.periodNameKm || (m.isChosen ? m.nameKm : '');
-                    const headerHtml = periodName
-                      ? `<div class="leading-none py-0.5"><span class="block">${escapeHtml(m.labelKm)}</span><span class="block text-[6.5px] font-semibold mt-0.5">(${escapeHtml(periodName)})</span></div>`
-                      : `<div class="leading-none py-0.5"><span class="block">${escapeHtml(m.labelKm)}</span></div>`;
-                    return `
+          const periodName = m.periodNameKm || (m.isChosen ? m.nameKm : '');
+          const headerHtml = periodName
+            ? `<div class="leading-none py-0.5"><span class="block">${escapeHtml(m.labelKm)}</span><span class="block text-[6.5px] font-semibold mt-0.5">(${escapeHtml(periodName)})</span></div>`
+            : `<div class="leading-none py-0.5"><span class="block">${escapeHtml(m.labelKm)}</span></div>`;
+          return `
                       <th data-month-key="${m.key}" data-month-label="${m.labelKm}" onclick="window.openSeipMonthPicker && window.openSeipMonthPicker(event, '${m.key}', '${m.labelKm}')" class="seip-month-col-header p-0 text-center whitespace-nowrap overflow-hidden cursor-pointer hover:bg-gray-200 select-none transition-colors" style="border: 1px solid #000000 !important; cursor: pointer !important; vertical-align: middle !important;" title="ចុចដើម្បីជ្រើសរើសខែ ឬការប្រឡង">
                         ${headerHtml}
                       </th>
                       <th class="p-0 text-center whitespace-nowrap overflow-hidden" style="color: #dc2626 !important; border: 1px solid #000000 !important; vertical-align: middle !important;">ជាក់ស្តែង</th>
                     `;
-                  }).join('')}
+        }).join('')}
                   <th class="p-0 text-center whitespace-nowrap overflow-hidden" style="border: 1px solid #000000 !important; vertical-align: middle !important;">ដាក់ពិន្ទុ</th>
                   <th id="th-final-actual-sub-header" onclick="window.toggleSeipFinalActualMode && window.toggleSeipFinalActualMode(event)" class="p-0 text-center whitespace-nowrap overflow-hidden cursor-pointer hover:bg-gray-200 transition-colors" style="color: #dc2626 !important; border: 1px solid #000000 !important; vertical-align: middle !important; cursor: pointer !important;" title="ចុចដើម្បីប្តូររបៀបបង្ហាញ (Click to toggle: Score -> Grade -> Both)">ជាក់ស្តែង</th>
                 </tr>
@@ -1300,7 +1300,7 @@ export const ReportsPage = {
     let studentsInClass = await StudentGradeBookService.getClassStudents(currentClassId);
     let currentStudentId = this.state.selectedStudentId || studentsInClass[0]?.studentId || null;
     const activeYear = this.state.activeYear;
-    const isKm = (localStorage.getItem('school_lang') || 'km') === 'km';
+    const isKm = i18n.getLocale() === 'km';
     const classes = this.state.classes;
     const isTeacher = authService.isTeacher();
 
@@ -1448,9 +1448,9 @@ export const ReportsPage = {
               <!-- Subject Checkboxes List -->
               <div class="p-3 sm:p-4 overflow-y-auto flex-1 space-y-1.5 divide-y divide-border/40" id="gb-sub-modal-list">
                 ${allSubs.map((sub, idx) => {
-                  const sId = sub.id || sub.code || sub.name;
-                  const isChecked = !hiddenSet.has(sId) && !hiddenSet.has(sub.id) && !hiddenSet.has(sub.code);
-                  return `
+            const sId = sub.id || sub.code || sub.name;
+            const isChecked = !hiddenSet.has(sId) && !hiddenSet.has(sub.id) && !hiddenSet.has(sub.code);
+            return `
                     <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl hover:bg-muted/50 cursor-pointer transition-colors select-none group border border-transparent hover:border-border/40">
                       <div class="flex items-center gap-2.5 min-w-0">
                         <input type="checkbox" class="gb-sub-checkbox w-4 h-4 rounded text-primary focus:ring-primary cursor-pointer accent-primary" style="accent-color: hsl(var(--primary));" data-subject-id="${escapeHtml(sId)}" ${isChecked ? 'checked' : ''}>
@@ -1465,7 +1465,7 @@ export const ReportsPage = {
                       </span>
                     </label>
                   `;
-                }).join('')}
+          }).join('')}
               </div>
 
               <!-- Footer -->
@@ -1616,8 +1616,8 @@ export const ReportsPage = {
                       </thead>
                       <tbody class="divide-y divide-border/60">
                         ${matrixRows.map((r, idx) => {
-                          const isCurrent = r.id === currentStudentId || (r.studentId && r.studentId === currentStudentId);
-                          return `
+              const isCurrent = r.id === currentStudentId || (r.studentId && r.studentId === currentStudentId);
+              return `
                             <tr class="hover:bg-muted/40 transition-colors ${isCurrent ? 'bg-primary/10 font-medium' : ''}">
                               <td class="p-2 text-center border-r border-border text-muted-foreground">${idx + 1}</td>
                               <td class="p-2 text-center border-r border-border font-mono text-[11px]">${escapeHtml(r.studentId || '—')}</td>
@@ -1627,12 +1627,12 @@ export const ReportsPage = {
                               </td>
                               <td class="p-2 text-center border-r border-border text-muted-foreground">${escapeHtml(r.gender || '—')}</td>
                               ${matrixSubjects.map(sub => {
-                                const c = r.subjects?.[sub.id] || {};
-                                const s1 = c.sem1 !== null && c.sem1 !== undefined ? c.sem1 : '—';
-                                const s2 = c.sem2 !== null && c.sem2 !== undefined ? c.sem2 : '—';
-                                const ann = c.annual !== null && c.annual !== undefined ? c.annual : '—';
-                                const annRank = c.annualRank ? c.annualRank : '—';
-                                return `
+                const c = r.subjects?.[sub.id] || {};
+                const s1 = c.sem1 !== null && c.sem1 !== undefined ? c.sem1 : '—';
+                const s2 = c.sem2 !== null && c.sem2 !== undefined ? c.sem2 : '—';
+                const ann = c.annual !== null && c.annual !== undefined ? c.annual : '—';
+                const annRank = c.annualRank ? c.annualRank : '—';
+                return `
                                   <td class="p-1.5 text-center border-r border-border">${s1}</td>
                                   <td class="p-1.5 text-center border-r border-border">${s2}</td>
                                   <td class="p-1.5 text-center border-r border-border bg-primary/5">
@@ -1640,10 +1640,10 @@ export const ReportsPage = {
                                     ${annRank !== '—' ? `<span class="ml-1 text-[10px] px-1 py-0.2 rounded bg-amber-500/10 text-amber-600 font-bold border border-amber-500/20">#${annRank}</span>` : ''}
                                   </td>
                                 `;
-                              }).join('')}
+              }).join('')}
                             </tr>
                           `;
-                        }).join('')}
+            }).join('')}
                       </tbody>
                     </table>
                   </div>
@@ -2259,8 +2259,8 @@ export const ReportsPage = {
                       <td>${escapeHtml(r.studentId || '')}</td>
                       <td>${escapeHtml(r.name || '')}</td>
                       ${(data.hiddenRankingTable?.subjects || []).map(s => {
-                        const cell = r.subjects?.[s.id] || {};
-                        return `
+          const cell = r.subjects?.[s.id] || {};
+          return `
                           <td>${cell.sem1 ?? ''}</td>
                           <td>${cell.sem1Rank ?? ''}</td>
                           <td>${cell.sem2 ?? ''}</td>
@@ -2268,7 +2268,7 @@ export const ReportsPage = {
                           <td>${cell.annual ?? ''}</td>
                           <td>${cell.annualRank ?? ''}</td>
                         `;
-                      }).join('')}
+        }).join('')}
                     </tr>
                   `).join('')}
                 </tbody>
@@ -2295,7 +2295,7 @@ export const ReportsPage = {
     }
 
     const activeYear = this.state.activeYear;
-    const isKm = (localStorage.getItem('school_lang') || 'km') === 'km';
+    const isKm = i18n.getLocale() === 'km';
     const classes = this.state.classes;
 
     await ReportViewer.open({

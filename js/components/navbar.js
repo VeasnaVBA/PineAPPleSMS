@@ -10,8 +10,6 @@
 
 import { getIcon } from './icons.js';
 import { i18n, t } from '../i18n/i18n.js';
-import { CloudSyncService } from '../services/cloudSyncService.js';
-import { AdminDataService } from '../services/adminDataService.js';
 import { authService } from '../services/authService.js';
 import { syncStateManager } from '../services/syncStateManager.js';
 
@@ -139,11 +137,8 @@ export class NavbarSyncButtons {
 
       this.setSyncLoading(true, parentElement);
       try {
-        const currentUser = authService.getCurrentUser();
-        if (currentUser?.role === 'ADMIN') {
-          await AdminDataService.saveToGoogleSheet({ silent: false });
-        } else {
-          await CloudSyncService.pullToDrive(currentUser);
+        if (window.router?.currentRoute) {
+          await window.router.loadRoute(window.router.currentRoute, true);
         }
       } finally {
         this.setSyncLoading(false, parentElement);
@@ -155,20 +150,12 @@ export class NavbarSyncButtons {
       if (this.isSyncing || this.isRestoring) return;
 
       this.setRestoreLoading(true, parentElement);
-      const isKm = i18n.getLocale() === 'km';
-      const currentUser = authService.getCurrentUser();
-      const isAdmin = currentUser?.role === 'ADMIN';
-
       try {
-        if (isAdmin) {
-          const res = await AdminDataService.pullFromGoogleSheet({ silent: false, force: true });
-          if (res?.success) {
-            window.dispatchEvent(new CustomEvent('app:refresh-data'));
-            window.dispatchEvent(new CustomEvent('users:reload'));
-          }
-        } else {
-          await CloudSyncService.pushToApp(currentUser, { force: true });
+        if (window.router?.currentRoute) {
+          await window.router.loadRoute(window.router.currentRoute, true);
         }
+        window.dispatchEvent(new CustomEvent('app:refresh-data'));
+        window.dispatchEvent(new CustomEvent('users:reload'));
       } finally {
         this.setRestoreLoading(false, parentElement);
       }

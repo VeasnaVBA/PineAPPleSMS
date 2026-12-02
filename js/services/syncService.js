@@ -464,10 +464,6 @@ export const SyncService = {
         userInDb.assignedClassId = classId;
         await db.put('users', userInDb);
       }
-      // Update session storage
-      try {
-        localStorage.setItem('auth_user', JSON.stringify(currentUser));
-      } catch (_) {}
     }
 
     // 6. Record metadata in settings

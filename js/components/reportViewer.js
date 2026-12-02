@@ -2288,11 +2288,7 @@ export class ReportViewer {
       });
       if (this.options.reportKey === 'score_result_table_2row') {
         try {
-          if (color === 'transparent') {
-            localStorage.removeItem('score_result_2row_header_bg');
-          } else {
-            localStorage.setItem('score_result_2row_header_bg', color);
-          }
+          window.__scoreResult2RowHeaderBg = color === 'transparent' ? '#0045ff' : color;
           const dot = this.overlay?.querySelector('#rv-result-header-color-dot');
           if (dot) dot.style.backgroundColor = color === 'transparent' ? '#0045ff' : color;
           const picker = this.overlay?.querySelector('#rv-result-input-header-color');

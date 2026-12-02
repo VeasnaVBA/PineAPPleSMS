@@ -1,10 +1,35 @@
 /**
- * Zero-dependency local development static server
+ * Local development server (serves static files + Vercel-compatible /api/* routes)
  * Usage: node server.js [port]
  */
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+
+// Load .env if present for local development
+try {
+  const envPath = path.join(__dirname, '.env');
+  if (fs.existsSync(envPath)) {
+    const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eq = trimmed.indexOf('=');
+      if (eq === -1) continue;
+      const key = trimmed.slice(0, eq).trim();
+      let val = trimmed.slice(eq + 1).trim();
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1);
+      }
+      if (!process.env[key]) process.env[key] = val;
+    }
+  }
+} catch (_) {}
+
+const loginHandler = require('./api/login');
+const logoutHandler = require('./api/logout');
+const meHandler = require('./api/me');
+const resourceHandler = require('./api/[resource]');
 
 const PORT = process.env.PORT || 3000;
 const MIME_TYPES = {
@@ -22,11 +47,16 @@ const MIME_TYPES = {
   '.ttf': 'font/ttf'
 };
 
-const server = http.createServer((req, res) => {
-  let reqPath = req.url.split('?')[0].split('#')[0];
-  if (reqPath === '/') reqPath = '/index.html';
+const server = http.createServer(async (req, res) => {
+  const reqPath = req.url.split('?')[0].split('#')[0];
 
-  const filePath = path.join(__dirname, reqPath);
+  if (reqPath === '/api/login') return loginHandler(req, res);
+  if (reqPath === '/api/logout') return logoutHandler(req, res);
+  if (reqPath === '/api/me') return meHandler(req, res);
+  if (reqPath.startsWith('/api/')) return resourceHandler(req, res);
+
+  let staticPath = reqPath === '/' ? '/index.html' : reqPath;
+  const filePath = path.join(__dirname, staticPath);
 
   fs.stat(filePath, (err, stats) => {
     if (err || !stats.isFile()) {
@@ -42,12 +72,10 @@ const server = http.createServer((req, res) => {
       'Content-Type': contentType,
       'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',
       'Pragma': 'no-cache',
-      'Expires': '0',
-      'Access-Control-Allow-Origin': '*'
+      'Expires': '0'
     });
 
-    const stream = fs.createReadStream(filePath);
-    stream.pipe(res);
+    fs.createReadStream(filePath).pipe(res);
   });
 });
 
