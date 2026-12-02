@@ -20,11 +20,7 @@ import { syncStateManager, AUTO_SAVE_PRESETS } from '../services/syncStateManage
 
 export const SettingsPage = {
   queueSettingsSync() {
-    if (authService.isOfficer()) {
-      syncStateManager.scheduleAutoSync(500);
-    } else {
-      this.queueSettingsSync();
-    }
+    // All settings now save directly to Google Sheets via /api/settings
   },
 
   async render(container) {

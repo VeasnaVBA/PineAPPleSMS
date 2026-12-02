@@ -22,6 +22,8 @@ class SyncStateManager {
     this.dirty = false;
     this.notify();
   }
+  scheduleAutoSync() {}
+  async triggerAutoSync() { return true; }
   isDirty() { return false; }
   getSyncStatus() { return { dirty: false, syncing: false }; }
   subscribe(fn) {
