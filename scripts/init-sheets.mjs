@@ -34,7 +34,7 @@ try {
       if (!process.env[key]) process.env[key] = val;
     }
   }
-} catch (_) {}
+} catch (_) { }
 
 async function main() {
   const sheets = getSheetsClient();

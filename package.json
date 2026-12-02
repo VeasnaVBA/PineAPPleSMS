@@ -5,7 +5,7 @@
   "scripts": {
     "start": "electron main.js",
     "electron": "electron main.js",
-    "build": "npm run build:ui && npm run build:css",
+    "build": "npm run build:ui && npm run build:css && node scripts/prepare-vercel.mjs",
     "build:ui": "vite build",
     "build:css": "tailwindcss -i ./css/input.css -o ./css/tailwind.css --minify",
     "watch:css": "tailwindcss -i ./css/input.css -o ./css/tailwind.css --watch",
