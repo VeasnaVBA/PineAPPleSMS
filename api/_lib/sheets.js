@@ -122,13 +122,15 @@ async function ensureTabsAndHeaders(spreadsheetId, resourceConfigs) {
     fields: 'sheets(properties(sheetId,title))'
   });
 
-  const existingTitles = new Set(
-    (meta.data.sheets || []).map((s) => s.properties?.title).filter(Boolean)
+  const existingTitlesLower = new Set(
+    (meta.data.sheets || [])
+      .map((s) => (s.properties?.title ? s.properties.title.toLowerCase() : ''))
+      .filter(Boolean)
   );
 
   const addRequests = [];
   for (const config of resourceConfigs) {
-    if (!existingTitles.has(config.sheetTab)) {
+    if (!existingTitlesLower.has(config.sheetTab.toLowerCase())) {
       addRequests.push({
         addSheet: { properties: { title: config.sheetTab } }
       });
