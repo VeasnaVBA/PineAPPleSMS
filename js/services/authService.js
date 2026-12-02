@@ -4,7 +4,7 @@
  * Zero localStorage, sessionStorage, or IndexedDB usage.
  */
 import { globalDb } from '../database/db.js';
-import { apiRequest } from './resourceService.js';
+import { apiRequest, clearResourceMemoryCache } from './resourceService.js';
 import { permissionService } from './permissionService.js';
 import { LocationService } from './locationService.js';
 import { SchoolService } from './schoolService.js';
@@ -232,6 +232,7 @@ class AuthService {
     try {
       await apiRequest('/api/logout', { method: 'POST' });
     } catch (_) {}
+    clearResourceMemoryCache();
     this.currentUser = null;
     this.clearAllCaches();
     if (typeof window !== 'undefined') {

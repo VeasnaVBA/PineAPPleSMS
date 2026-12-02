@@ -5,11 +5,33 @@
  */
 
 const _inflightGets = new Map();
+const _recentGets = new Map(); // Short-lived (5s) in-memory deduplication only; never persisted locally
+const RECENT_GET_TTL_MS = 5000;
+
+export function clearResourceMemoryCache(prefix = '') {
+  if (!prefix) {
+    _recentGets.clear();
+    return;
+  }
+  for (const key of _recentGets.keys()) {
+    if (key.startsWith(prefix)) _recentGets.delete(key);
+  }
+}
 
 export async function apiRequest(url, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
-  if (method === 'GET' && _inflightGets.has(url)) {
-    return _inflightGets.get(url);
+
+  if (method !== 'GET') {
+    const basePath = String(url).split('?')[0];
+    clearResourceMemoryCache(basePath);
+  } else {
+    const cached = _recentGets.get(url);
+    if (cached && Date.now() - cached.ts < RECENT_GET_TTL_MS) {
+      return cached.data;
+    }
+    if (_inflightGets.has(url)) {
+      return _inflightGets.get(url);
+    }
   }
 
   const exec = (async () => {
@@ -30,6 +52,7 @@ export async function apiRequest(url, options = {}) {
     }
 
     if (res.status === 401) {
+      clearResourceMemoryCache();
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('app:unauthorized'));
       }
@@ -38,6 +61,10 @@ export async function apiRequest(url, options = {}) {
 
     if (!res.ok) {
       throw new Error(payload?.error || `Request failed (${res.status})`);
+    }
+
+    if (method === 'GET') {
+      _recentGets.set(url, { ts: Date.now(), data: payload });
     }
 
     return payload;

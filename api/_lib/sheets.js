@@ -161,6 +161,20 @@ async function ensureTabsAndHeaders(spreadsheetId, resourceConfigs) {
   }
 }
 
+async function withQuotaRetry(fn, retries = 2) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      const msg = String(err?.message || '');
+      const status = err?.code || err?.status || err?.response?.status;
+      const isQuota = status === 429 || msg.includes('Quota exceeded') || msg.includes('Rate Limit');
+      if (!isQuota || attempt === retries) throw err;
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+    }
+  }
+}
+
 /**
  * Bulk-read an entire tab in one Google Sheets API call.
  */
@@ -169,10 +183,12 @@ async function readAllRows(config, spreadsheetId = null) {
   const targetId = resolveSpreadsheetId(spreadsheetId);
   const tabName = config.sheetTab;
 
-  const res = await sheets.spreadsheets.values.get({
-    spreadsheetId: targetId,
-    range: `'${tabName}'!A1:ZZ`
-  });
+  const res = await withQuotaRetry(() =>
+    sheets.spreadsheets.values.get({
+      spreadsheetId: targetId,
+      range: `'${tabName}'!A1:ZZ`
+    })
+  );
 
   const values = res.data.values || [];
   const headers = values.length > 0 && values[0].length > 0 ? values[0] : config.columns;
