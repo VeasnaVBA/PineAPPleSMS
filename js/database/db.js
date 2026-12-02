@@ -147,6 +147,10 @@ class RemoteStoreAdapter {
     return true;
   }
 
+  getInfo() {
+    return { name: 'Google Sheets API', version: 'v4' };
+  }
+
   close() {}
 }
 

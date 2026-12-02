@@ -37,10 +37,16 @@ export const UsersPage = {
     }
 
     try {
-      this.classes = await db.getAll('classes');
-      this.users = await UserService.getAll();
-      this.permissions = await permissionService.getAll();
-      this.auditLogs = (await db.getAll('activityLogs')).reverse();
+      const [classes, users, permissions, logs] = await Promise.all([
+        db.getAll('classes'),
+        UserService.getAll(),
+        permissionService.getAll(),
+        db.getAll('activityLogs')
+      ]);
+      this.classes = classes;
+      this.users = users;
+      this.permissions = permissions;
+      this.auditLogs = (logs || []).reverse();
     } catch (err) {
       console.error('Failed to load users data:', err);
       toast.error('Failed to load user accounts or permissions.');

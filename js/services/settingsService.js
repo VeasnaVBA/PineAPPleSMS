@@ -467,10 +467,12 @@ export const SettingsService = {
 
   async getDatabaseInfo() {
     const info = db.getInfo();
-    const studentsCount = await db.count('students');
-    const teachersCount = await db.count('teachers');
-    const classesCount = await db.count('classes');
-    const attendanceCount = await db.count('attendance');
+    const [studentsCount, teachersCount, classesCount, attendanceCount] = await Promise.all([
+      db.count('students'),
+      db.count('teachers'),
+      db.count('classes'),
+      db.count('attendance')
+    ]);
 
     return {
       ...info,

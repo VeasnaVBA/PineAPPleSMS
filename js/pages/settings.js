@@ -36,9 +36,11 @@ export const SettingsPage = {
     const currentEnFont = fontService.getEnglishFont();
     const currentKmFont = fontService.getKhmerFont();
     const currentFontSize = fontService.getFontSize();
-    const dbInfo = await SettingsService.getDatabaseInfo();
-    const academicYears = await SettingsService.getAcademicYears();
-    const activeYear = await SettingsService.getActiveAcademicYear();
+    const [dbInfo, academicYears, activeYear] = await Promise.all([
+      SettingsService.getDatabaseInfo(),
+      SettingsService.getAcademicYears(),
+      SettingsService.getActiveAcademicYear()
+    ]);
     const autoBackup = BackupService.getAutoBackupInterval();
     const currentAutoSaveInterval = syncStateManager.getAutoSyncInterval();
 

@@ -4,35 +4,55 @@
  * No localStorage, sessionStorage, or IndexedDB caching is used.
  */
 
+const _inflightGets = new Map();
+
 export async function apiRequest(url, options = {}) {
-  const res = await fetch(url, {
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {})
-    },
-    ...options
-  });
-
-  let payload = null;
-  try {
-    payload = await res.json();
-  } catch {
-    payload = null;
+  const method = String(options.method || 'GET').toUpperCase();
+  if (method === 'GET' && _inflightGets.has(url)) {
+    return _inflightGets.get(url);
   }
 
-  if (res.status === 401) {
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('app:unauthorized'));
+  const exec = (async () => {
+    const res = await fetch(url, {
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options.headers || {})
+      },
+      ...options
+    });
+
+    let payload = null;
+    try {
+      payload = await res.json();
+    } catch {
+      payload = null;
     }
-    throw new Error(payload?.error || 'Session expired. Please log in again.');
+
+    if (res.status === 401) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('app:unauthorized'));
+      }
+      throw new Error(payload?.error || 'Session expired. Please log in again.');
+    }
+
+    if (!res.ok) {
+      throw new Error(payload?.error || `Request failed (${res.status})`);
+    }
+
+    return payload;
+  })();
+
+  if (method === 'GET') {
+    _inflightGets.set(url, exec);
+    try {
+      return await exec;
+    } finally {
+      _inflightGets.delete(url);
+    }
   }
 
-  if (!res.ok) {
-    throw new Error(payload?.error || `Request failed (${res.status})`);
-  }
-
-  return payload;
+  return await exec;
 }
 
 /**
