@@ -34,7 +34,8 @@ function signToken(user) {
     displayName: user.displayName || user.username,
     role: String(user.role || 'TEACHER').toUpperCase(),
     classId: user.classId || null,
-    assignedClassId: user.assignedClassId || user.classId || null
+    assignedClassId: user.assignedClassId || user.classId || null,
+    sheetId: user.sheetId || ''
   };
   return jwt.sign(payload, getAuthSecret(), { expiresIn: '7d' });
 }

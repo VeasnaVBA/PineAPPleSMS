@@ -1026,22 +1026,21 @@ export const UsersPage = {
                  class="w-full h-10 px-3 py-2 rounded-md border border-input bg-background text-sm text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring box-border shadow-xs" />
         </div>
 
-        <!-- Create Drive File Info -->
-        ${!isEdit ? `
-          <div class="p-3 rounded-lg border border-primary/20 bg-primary/5 flex items-start gap-2.5 text-xs select-none">
-            <span class="text-primary mt-0.5">${getIcon('fileSpreadsheet', 'w-4 h-4')}</span>
-            <div class="flex-1">
-              <span class="font-semibold text-foreground">
-                ${isKm ? 'បង្កើតឯកសារ Google Sheet ក្នុង Drive ដោយស្វ័យប្រវត្តិ' : 'Auto-create Google Sheet in Drive'}
-              </span>
-              <p class="text-[11px] text-muted-foreground mt-0.5">
-                ${isKm 
-                  ? 'ឯកសារ <code>SchoolWorkspace_&lt;username&gt;</code> នឹងត្រូវបានបង្កើតក្នុង Google Drive ភ្លាមៗ។'
-                  : 'A <code>SchoolWorkspace_&lt;username&gt;</code> spreadsheet will be created in Google Drive immediately.'}
-              </p>
-            </div>
-          </div>
-        ` : ''}
+        <!-- Per-User Google Sheet ID -->
+        <div>
+          <label class="block font-semibold text-foreground mb-1">
+            ${isKm ? 'Google Sheet ID ឬ URL សម្រាប់គណនីនេះ (ស្រេចចិត្ត)' : 'User Database Google Sheet ID or URL (Optional)'}
+          </label>
+          <input type="text" id="modal-user-sheet-id"
+                 value="${userToEdit?.sheetId || ''}"
+                 placeholder="${isKm ? 'បិទភ្ជាប់ Sheet ID ឬ URL (ទុកទទេដើម្បីបង្កើតស្វ័យប្រវត្តិ)' : 'Paste Sheet ID or full URL (leave blank to auto-create)'}"
+                 class="w-full h-10 px-3 py-2 rounded-md border border-input bg-background text-sm text-foreground font-mono focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring box-border shadow-xs" />
+          <p class="text-[11px] text-muted-foreground mt-1">
+            ${isKm
+              ? 'ឯកសារត្រូវតែ Share ជា Editor ជាមួយ Service Account។ Tab ទាំងអស់នឹងត្រូវបានបង្កើតដោយស្វ័យប្រវត្តិ។'
+              : 'Share the Google Sheet with your Service Account email as Editor. All tabs & headers will be initialized automatically.'}
+          </p>
+        </div>
 
         <!-- Error banner in modal -->
         <div id="modal-form-error" class="hidden p-2.5 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs"></div>
@@ -1231,6 +1230,7 @@ export const UsersPage = {
       const role = roleSelect?.value || 'TEACHER';
       const pass = document.getElementById('modal-user-password')?.value || '';
       const confirmPass = document.getElementById('modal-user-confirm-password')?.value || '';
+      const sheetId = document.getElementById('modal-user-sheet-id')?.value?.trim() || '';
 
       // Check username before anything else if creating new account
       if (!isEdit) {
@@ -1271,7 +1271,8 @@ export const UsersPage = {
           await UserService.update(userToEdit.id, {
             displayName,
             role,
-            password: pass || null
+            password: pass || null,
+            sheetId
           });
           toast.success(isKm ? 'គណនីត្រូវបានកែប្រែដោយជោគជ័យ' : 'Account updated successfully.');
         } else {
@@ -1286,41 +1287,18 @@ export const UsersPage = {
             `;
           }
 
-          const createdUser = await UserService.create({
+          const createdRes = await UserService.create({
             displayName,
             username,
             password: pass,
-            role
+            role,
+            sheetId
           });
 
-          if (createdUser.driveFileCreated) {
-            const msg = isKm 
-              ? `បានបង្កើតគណនី @${username} និងឯកសារ ${createdUser.driveFileName} ក្នុង Google Drive ដោយជោគជ័យ!`
-              : `Account @${username} and spreadsheet ${createdUser.driveFileName} created in Google Drive!`;
-            if (createdUser.driveFileUrl) {
-              toast.show({
-                title: isKm ? 'បង្កើតគណនី & Drive Sheet' : 'Account & Drive Sheet Created',
-                message: msg,
-                type: 'success',
-                duration: 9000,
-                action: {
-                  label: isKm ? 'បើកឯកសារ Drive' : 'Open in Drive',
-                  onClick: () => {
-                    if (window.electronAPI?.openExternal) {
-                      window.electronAPI.openExternal(createdUser.driveFileUrl);
-                    } else {
-                      window.open(createdUser.driveFileUrl, '_blank', 'noopener,noreferrer');
-                    }
-                  }
-                }
-              });
-            } else {
-              toast.success(msg, isKm ? 'ជោគជ័យ' : 'Success');
-            }
+          if (createdRes?.warning) {
+            toast.warning(createdRes.warning, isKm ? 'ដំណឹង Google Sheet' : 'Google Sheet Notice', 10000);
           } else {
-            toast.success(
-              isKm ? 'បានបង្កើតគណនីថ្មីដោយជោគជ័យ' : 'Account created successfully.'
-            );
+            toast.success(isKm ? 'បានបង្កើតគណនី និងកំណត់ Google Sheet ដោយជោគជ័យ!' : 'Account created and Google Sheet initialized!');
           }
         }
 

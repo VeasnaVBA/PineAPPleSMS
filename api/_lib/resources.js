@@ -7,11 +7,12 @@
 const RESOURCES = {
   users: {
     name: 'users',
+    scope: 'system',
     sheetTab: 'Users',
     columns: [
       'id', 'createdAt', 'updatedAt', 'username', 'passwordHash',
       'displayName', 'role', 'status', 'classId', 'assignedClassId',
-      'permissions', 'lastLogin'
+      'permissions', 'lastLogin', 'sheetId'
     ],
     required: ['username', 'role'],
     jsonColumns: ['permissions'],
@@ -189,6 +190,7 @@ const RESOURCES = {
   },
   activity_logs: {
     name: 'activity_logs',
+    scope: 'system',
     sheetTab: 'ActivityLogs',
     columns: ['id', 'createdAt', 'action', 'module', 'details', 'userId', 'username', 'role'],
     required: ['action'],
@@ -203,4 +205,8 @@ function getResourceConfig(resourceName) {
   return RESOURCES[String(resourceName).trim()] || null;
 }
 
-module.exports = { RESOURCES, getResourceConfig };
+function getWorkspaceResources() {
+  return Object.values(RESOURCES).filter((r) => r.scope !== 'system');
+}
+
+module.exports = { RESOURCES, getResourceConfig, getWorkspaceResources };

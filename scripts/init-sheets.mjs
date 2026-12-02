@@ -116,7 +116,8 @@ async function main() {
       classId: '',
       assignedClassId: '',
       permissions: '',
-      lastLogin: ''
+      lastLogin: '',
+      sheetId: ''
     };
 
     const row = usersConfig.columns.map((col) => adminRecord[col] ?? '');

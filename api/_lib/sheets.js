@@ -1,6 +1,7 @@
 /**
- * Reusable Google Sheets Data Layer (googleapis + Service Account)
+ * Reusable Google Sheets & Drive Data Layer (googleapis + Service Account)
  * - Uses env vars: GOOGLE_CLIENT_EMAIL, GOOGLE_PRIVATE_KEY, SHEET_ID
+ * - Supports per-user spreadsheetId for isolated user databases
  * - Performs one bulk read per request
  * - Generates crypto.randomUUID() for new records
  * - Finds rows by id for update and delete
@@ -8,7 +9,9 @@
 const crypto = require('crypto');
 const { google } = require('googleapis');
 
+let cachedAuth = null;
 let cachedSheetsClient = null;
+let cachedDriveClient = null;
 
 function getRequiredEnv(name) {
   const val = process.env[name];
@@ -18,24 +21,43 @@ function getRequiredEnv(name) {
   return String(val);
 }
 
-function getSheetsClient() {
-  if (cachedSheetsClient) return cachedSheetsClient;
-
+function getGoogleAuth() {
+  if (cachedAuth) return cachedAuth;
   const clientEmail = getRequiredEnv('GOOGLE_CLIENT_EMAIL').trim();
   const privateKey = getRequiredEnv('GOOGLE_PRIVATE_KEY').replace(/\\n/g, '\n');
 
-  const auth = new google.auth.JWT({
+  cachedAuth = new google.auth.JWT({
     email: clientEmail,
     key: privateKey,
-    scopes: ['https://www.googleapis.com/auth/spreadsheets']
+    scopes: [
+      'https://www.googleapis.com/auth/spreadsheets',
+      'https://www.googleapis.com/auth/drive'
+    ]
   });
+  return cachedAuth;
+}
 
-  cachedSheetsClient = google.sheets({ version: 'v4', auth });
+function getSheetsClient() {
+  if (cachedSheetsClient) return cachedSheetsClient;
+  cachedSheetsClient = google.sheets({ version: 'v4', auth: getGoogleAuth() });
   return cachedSheetsClient;
+}
+
+function getDriveClient() {
+  if (cachedDriveClient) return cachedDriveClient;
+  cachedDriveClient = google.drive({ version: 'v3', auth: getGoogleAuth() });
+  return cachedDriveClient;
 }
 
 function getSheetId() {
   return getRequiredEnv('SHEET_ID').trim();
+}
+
+function resolveSpreadsheetId(overrideId) {
+  if (overrideId && String(overrideId).trim()) {
+    return String(overrideId).trim();
+  }
+  return getSheetId();
 }
 
 function columnIndexToLetter(index) {
@@ -89,16 +111,64 @@ function objectToRow(headers, obj) {
 }
 
 /**
- * Bulk-read an entire tab in one Google Sheets API call.
- * Returns { sheetNumericId, headers, rows, items }.
+ * Ensure all required tabs and header rows exist in a spreadsheet
  */
-async function readAllRows(config) {
+async function ensureTabsAndHeaders(spreadsheetId, resourceConfigs) {
   const sheets = getSheetsClient();
-  const spreadsheetId = getSheetId();
+  const targetId = resolveSpreadsheetId(spreadsheetId);
+
+  const meta = await sheets.spreadsheets.get({
+    spreadsheetId: targetId,
+    fields: 'sheets(properties(sheetId,title))'
+  });
+
+  const existingTitles = new Set(
+    (meta.data.sheets || []).map((s) => s.properties?.title).filter(Boolean)
+  );
+
+  const addRequests = [];
+  for (const config of resourceConfigs) {
+    if (!existingTitles.has(config.sheetTab)) {
+      addRequests.push({
+        addSheet: { properties: { title: config.sheetTab } }
+      });
+    }
+  }
+
+  if (addRequests.length > 0) {
+    await sheets.spreadsheets.batchUpdate({
+      spreadsheetId: targetId,
+      requestBody: { requests: addRequests }
+    });
+  }
+
+  for (const config of resourceConfigs) {
+    const headerRes = await sheets.spreadsheets.values.get({
+      spreadsheetId: targetId,
+      range: `'${config.sheetTab}'!1:1`
+    });
+    const firstRow = headerRes.data.values?.[0] || [];
+    if (firstRow.length === 0) {
+      await sheets.spreadsheets.values.update({
+        spreadsheetId: targetId,
+        range: `'${config.sheetTab}'!A1`,
+        valueInputOption: 'RAW',
+        requestBody: { values: [config.columns] }
+      });
+    }
+  }
+}
+
+/**
+ * Bulk-read an entire tab in one Google Sheets API call.
+ */
+async function readAllRows(config, spreadsheetId = null) {
+  const sheets = getSheetsClient();
+  const targetId = resolveSpreadsheetId(spreadsheetId);
   const tabName = config.sheetTab;
 
   const res = await sheets.spreadsheets.values.get({
-    spreadsheetId,
+    spreadsheetId: targetId,
     range: `'${tabName}'!A1:ZZ`
   });
 
@@ -118,15 +188,15 @@ async function readAllRows(config) {
   return { headers, items };
 }
 
-async function listRecords(config) {
-  const { items } = await readAllRows(config);
+async function listRecords(config, spreadsheetId = null) {
+  const { items } = await readAllRows(config, spreadsheetId);
   return items.map((entry) => entry.data);
 }
 
-async function createRecord(config, payload) {
+async function createRecord(config, payload, spreadsheetId = null) {
   const sheets = getSheetsClient();
-  const spreadsheetId = getSheetId();
-  const { headers } = await readAllRows(config);
+  const targetId = resolveSpreadsheetId(spreadsheetId);
+  const { headers } = await readAllRows(config, targetId);
 
   const now = new Date().toISOString();
   const record = {
@@ -140,7 +210,7 @@ async function createRecord(config, payload) {
   const endCol = columnIndexToLetter(Math.max(headers.length - 1, 0));
 
   await sheets.spreadsheets.values.append({
-    spreadsheetId,
+    spreadsheetId: targetId,
     range: `'${config.sheetTab}'!A:${endCol}`,
     valueInputOption: 'RAW',
     insertDataOption: 'INSERT_ROWS',
@@ -150,10 +220,10 @@ async function createRecord(config, payload) {
   return record;
 }
 
-async function updateRecord(config, id, payload) {
+async function updateRecord(config, id, payload, spreadsheetId = null) {
   const sheets = getSheetsClient();
-  const spreadsheetId = getSheetId();
-  const { headers, items } = await readAllRows(config);
+  const targetId = resolveSpreadsheetId(spreadsheetId);
+  const { headers, items } = await readAllRows(config, targetId);
 
   const target = items.find((entry) => String(entry.data.id) === String(id));
   if (!target) {
@@ -173,7 +243,7 @@ async function updateRecord(config, id, payload) {
   const endCol = columnIndexToLetter(Math.max(headers.length - 1, 0));
 
   await sheets.spreadsheets.values.update({
-    spreadsheetId,
+    spreadsheetId: targetId,
     range: `'${config.sheetTab}'!A${target.rowNumber}:${endCol}${target.rowNumber}`,
     valueInputOption: 'RAW',
     requestBody: { values: [row] }
@@ -194,19 +264,19 @@ async function getSheetNumericId(sheets, spreadsheetId, tabName) {
   return sheet.properties.sheetId;
 }
 
-async function deleteRecord(config, id) {
+async function deleteRecord(config, id, spreadsheetId = null) {
   const sheets = getSheetsClient();
-  const spreadsheetId = getSheetId();
-  const { items } = await readAllRows(config);
+  const targetId = resolveSpreadsheetId(spreadsheetId);
+  const { items } = await readAllRows(config, targetId);
 
   const target = items.find((entry) => String(entry.data.id) === String(id));
   if (!target) {
     return false;
   }
 
-  const sheetNumericId = await getSheetNumericId(sheets, spreadsheetId, config.sheetTab);
+  const sheetNumericId = await getSheetNumericId(sheets, targetId, config.sheetTab);
   await sheets.spreadsheets.batchUpdate({
-    spreadsheetId,
+    spreadsheetId: targetId,
     requestBody: {
       requests: [
         {
@@ -226,14 +296,10 @@ async function deleteRecord(config, id) {
   return true;
 }
 
-/**
- * Batch upsert records in one bulk read + minimal writes.
- * Matches existing rows by id; appends new rows in a single call.
- */
-async function batchUpsertRecords(config, records) {
+async function batchUpsertRecords(config, records, spreadsheetId = null) {
   const sheets = getSheetsClient();
-  const spreadsheetId = getSheetId();
-  const { headers, items } = await readAllRows(config);
+  const targetId = resolveSpreadsheetId(spreadsheetId);
+  const { headers, items } = await readAllRows(config, targetId);
 
   const existingById = new Map();
   for (const entry of items) {
@@ -275,7 +341,7 @@ async function batchUpsertRecords(config, records) {
 
   if (updateData.length > 0) {
     await sheets.spreadsheets.values.batchUpdate({
-      spreadsheetId,
+      spreadsheetId: targetId,
       requestBody: {
         valueInputOption: 'RAW',
         data: updateData
@@ -285,7 +351,7 @@ async function batchUpsertRecords(config, records) {
 
   if (appendRows.length > 0) {
     await sheets.spreadsheets.values.append({
-      spreadsheetId,
+      spreadsheetId: targetId,
       range: `'${config.sheetTab}'!A:${endCol}`,
       valueInputOption: 'RAW',
       insertDataOption: 'INSERT_ROWS',
@@ -298,7 +364,10 @@ async function batchUpsertRecords(config, records) {
 
 module.exports = {
   getSheetsClient,
+  getDriveClient,
   getSheetId,
+  resolveSpreadsheetId,
+  ensureTabsAndHeaders,
   readAllRows,
   listRecords,
   createRecord,

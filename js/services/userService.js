@@ -43,7 +43,7 @@ export const UserService = {
     return users.filter((u) => String(u.role || '').toUpperCase() === 'ADMIN' && String(u.status || '').toUpperCase() === 'ACTIVE').length;
   },
 
-  async create({ displayName, username, password, role, classId = null }) {
+  async create({ displayName, username, password, role, classId = null, sheetId = '' }) {
     const isKm = i18n?.getLocale?.() === 'km';
     const cleanUsername = (username || '').trim().toLowerCase();
     if (!cleanUsername) {
@@ -79,14 +79,24 @@ export const UserService = {
       role: cleanRole,
       classId: cleanRole === 'TEACHER' ? classId : null,
       status: 'ACTIVE',
-      permissions: cleanRole === 'ADMIN' ? null : {}
+      permissions: cleanRole === 'ADMIN' ? null : {},
+      sheetId: String(sheetId || '').trim()
     };
 
-    await globalDb.add('users', newUser);
-    return await this.getAll();
+    const res = await fetch('/api/users', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newUser)
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(json?.error || `Failed to create user (${res.status})`);
+    }
+    return json;
   },
 
-  async update(id, { displayName, role, classId = undefined, password = null } = {}) {
+  async update(id, { displayName, role, classId = undefined, password = null, sheetId = undefined } = {}) {
     const user = await this._getRawById(id);
     if (!user) throw new Error('User not found.');
 
@@ -117,6 +127,10 @@ export const UserService = {
         throw new Error('Password must be at least 4 characters long.');
       }
       updates.password = password.trim();
+    }
+
+    if (sheetId !== undefined) {
+      updates.sheetId = String(sheetId || '').trim();
     }
 
     await globalDb.put('users', updates);

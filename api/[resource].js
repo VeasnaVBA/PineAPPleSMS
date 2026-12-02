@@ -5,8 +5,10 @@ const {
   createRecord,
   updateRecord,
   deleteRecord,
-  batchUpsertRecords
+  batchUpsertRecords,
+  getSheetId
 } = require('./_lib/sheets');
+const { provisionUserWorkspaceSheet, extractSheetId } = require('./_lib/drive');
 const { verifyRequestAuth, sendJson, readJsonBody } = require('./_lib/auth');
 
 function sanitizeRecord(resourceName, record) {
@@ -66,6 +68,33 @@ function extractId(req, body) {
   return body?.id || null;
 }
 
+function extractQueryParam(req, name) {
+  if (req.query && req.query[name]) {
+    return Array.isArray(req.query[name]) ? req.query[name][0] : req.query[name];
+  }
+  const urlParts = String(req.url || '').split('?');
+  if (urlParts[1]) {
+    const params = new URLSearchParams(urlParts[1]);
+    if (params.get(name)) return params.get(name);
+  }
+  return null;
+}
+
+function resolveTargetSpreadsheetId(config, auth, req) {
+  if (config.scope === 'system') {
+    return getSheetId();
+  }
+  const userRole = String(auth.role || '').toUpperCase();
+  const querySheetId = extractQueryParam(req, 'sheetId');
+  if (userRole === 'ADMIN' && querySheetId) {
+    return extractSheetId(querySheetId);
+  }
+  if (auth.sheetId && String(auth.sheetId).trim()) {
+    return String(auth.sheetId).trim();
+  }
+  return getSheetId();
+}
+
 module.exports = async function handler(req, res) {
   const auth = verifyRequestAuth(req);
   if (!auth) {
@@ -80,13 +109,14 @@ module.exports = async function handler(req, res) {
 
   const userRole = String(auth.role || '').toUpperCase();
   const method = String(req.method || 'GET').toUpperCase();
+  const targetSheetId = resolveTargetSpreadsheetId(config, auth, req);
 
   if (method === 'GET') {
     if (config.readRoles && !config.readRoles.includes(userRole)) {
       return sendJson(res, 403, { error: `Forbidden: ${userRole} cannot read ${resourceName}.` });
     }
     try {
-      const records = await listRecords(config);
+      const records = await listRecords(config, targetSheetId);
       const data = records.map((r) => sanitizeRecord(resourceName, r));
       return sendJson(res, 200, { data });
     } catch (err) {
@@ -118,7 +148,7 @@ module.exports = async function handler(req, res) {
           }
           prepared.push(item);
         }
-        const saved = await batchUpsertRecords(config, prepared);
+        const saved = await batchUpsertRecords(config, prepared, targetSheetId);
         return sendJson(res, 201, {
           data: saved.map((r) => sanitizeRecord(resourceName, r))
         });
@@ -132,8 +162,9 @@ module.exports = async function handler(req, res) {
       }
 
       let payload = body;
+      let provisionWarning = null;
       if (resourceName === 'users') {
-        const existingUsers = await listRecords(config);
+        const existingUsers = await listRecords(config, targetSheetId);
         const dup = existingUsers.find(
           (u) => String(u.username || '').trim().toLowerCase() === String(body.username || '').trim().toLowerCase()
         );
@@ -141,10 +172,20 @@ module.exports = async function handler(req, res) {
           return sendJson(res, 409, { error: 'Username already exists.' });
         }
         payload = await prepareUserPayload(body, true);
+        const prov = await provisionUserWorkspaceSheet({
+          username: payload.username,
+          role: payload.role,
+          sheetId: payload.sheetId
+        });
+        if (prov.sheetId) payload.sheetId = prov.sheetId;
+        provisionWarning = prov.warning;
       }
 
-      const created = await createRecord(config, payload);
-      return sendJson(res, 201, { data: sanitizeRecord(resourceName, created) });
+      const created = await createRecord(config, payload, targetSheetId);
+      return sendJson(res, 201, {
+        data: sanitizeRecord(resourceName, created),
+        warning: provisionWarning
+      });
     }
 
     if (method === 'PUT') {
@@ -156,9 +197,17 @@ module.exports = async function handler(req, res) {
       let payload = { ...body };
       if (resourceName === 'users') {
         payload = await prepareUserPayload(payload, false);
+        if (payload.sheetId !== undefined && String(payload.sheetId).trim() !== '') {
+          const prov = await provisionUserWorkspaceSheet({
+            username: payload.username,
+            role: payload.role,
+            sheetId: payload.sheetId
+          });
+          payload.sheetId = prov.sheetId;
+        }
       }
 
-      const updated = await updateRecord(config, id, payload);
+      const updated = await updateRecord(config, id, payload, targetSheetId);
       if (!updated) {
         return sendJson(res, 404, { error: `${resourceName} record not found: ${id}` });
       }
@@ -172,7 +221,7 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 400, { error: 'Record id is required for delete.' });
       }
 
-      const deleted = await deleteRecord(config, id);
+      const deleted = await deleteRecord(config, id, targetSheetId);
       if (!deleted) {
         return sendJson(res, 404, { error: `${resourceName} record not found: ${id}` });
       }
