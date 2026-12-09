@@ -377,11 +377,17 @@ export const SubjectService = {
       }
     }
 
-    // Sort by user-defined order (fallback to array index if missing)
+    // Sort by user-defined order (parse numeric strings from Google Sheets)
+    const parseOrder = (val) => {
+      if (val === '' || val === undefined || val === null) return null;
+      const n = Number(val);
+      return Number.isFinite(n) ? n : null;
+    };
+
     const sorted = [...list].sort((a, b) => {
-      const orderA = typeof a.order === 'number' ? a.order : 999999;
-      const orderB = typeof b.order === 'number' ? b.order : 999999;
-      return orderA - orderB;
+      const orderA = parseOrder(a.order);
+      const orderB = parseOrder(b.order);
+      return (orderA !== null ? orderA : 999999) - (orderB !== null ? orderB : 999999);
     });
 
     return sorted.map((s, idx) => {
@@ -389,10 +395,11 @@ export const SubjectService = {
       if (!sumOfCourses && (s.id === 'sub_khmer_lit' || s.code === 'SUB-103')) {
         sumOfCourses = 'SUB-101, SUB-102';
       }
+      const parsedOrder = parseOrder(s.order);
       return {
         ...s,
         sumOfCourses,
-        order: typeof s.order === 'number' ? s.order : idx,
+        order: parsedOrder !== null ? parsedOrder : idx,
         scoreByGrade: this.normalizeScoreByGrade(s.scoreByGrade, s.maxScore || 100)
       };
     });
@@ -586,14 +593,10 @@ export const SubjectService = {
     }));
 
     try {
-      const database = await db.open();
-      if (database && database.objectStoreNames && database.objectStoreNames.contains('subjects')) {
-        for (const item of updatedList) {
-          await db.put('subjects', item);
-        }
-      }
+      await db.batchSave('subjects', { toPut: updatedList });
     } catch (err) {
-      console.warn('Could not persist reordered subjects in IndexedDB:', err);
+      console.warn('Could not persist reordered subjects:', err);
+      throw err;
     }
 
     try {
