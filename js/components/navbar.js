@@ -12,6 +12,7 @@ import { getIcon } from './icons.js';
 import { i18n, t } from '../i18n/i18n.js';
 import { authService } from '../services/authService.js';
 import { syncStateManager } from '../services/syncStateManager.js';
+import { clearResourceMemoryCache } from '../services/resourceService.js';
 
 export class NavbarSyncButtons {
   static isSyncing = false;
@@ -151,6 +152,7 @@ export class NavbarSyncButtons {
 
       this.setRestoreLoading(true, parentElement);
       try {
+        clearResourceMemoryCache();
         if (window.router?.currentRoute) {
           await window.router.loadRoute(window.router.currentRoute, true);
         }
@@ -180,8 +182,8 @@ export class NavbarSyncButtons {
 
     const iconSpan = syncBtn.querySelector('.btn-icon');
     if (iconSpan) {
-      iconSpan.innerHTML = isLoading 
-        ? getIcon('loader2', 'w-4 h-4 text-primary animate-spin') 
+      iconSpan.innerHTML = isLoading
+        ? getIcon('loader2', 'w-4 h-4 text-primary animate-spin')
         : getIcon('cloudUpload', 'w-4 h-4 text-primary');
     }
 
@@ -217,8 +219,8 @@ export class NavbarSyncButtons {
 
     const iconSpan = restoreBtn.querySelector('.btn-icon');
     if (iconSpan) {
-      iconSpan.innerHTML = isLoading 
-        ? getIcon('loader2', 'w-4 h-4 text-emerald-600 dark:text-emerald-400 animate-spin') 
+      iconSpan.innerHTML = isLoading
+        ? getIcon('loader2', 'w-4 h-4 text-emerald-600 dark:text-emerald-400 animate-spin')
         : getIcon('cloudDownload', 'w-4 h-4 text-emerald-600 dark:text-emerald-400');
     }
 

@@ -5,8 +5,8 @@
  */
 
 const _inflightGets = new Map();
-const _recentGets = new Map(); // Short-lived (5s) in-memory deduplication only; never persisted locally
-const RECENT_GET_TTL_MS = 5000;
+const _recentGets = new Map(); // Short-lived (30s) in-memory deduplication only; cleared on any write or manual refresh
+const RECENT_GET_TTL_MS = 30000;
 
 export function clearResourceMemoryCache(prefix = '') {
   if (!prefix) {
