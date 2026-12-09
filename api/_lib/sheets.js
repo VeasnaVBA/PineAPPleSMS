@@ -211,6 +211,44 @@ async function listRecords(config, spreadsheetId = null) {
   return items.map((entry) => entry.data);
 }
 
+/**
+ * Batch-read multiple tabs in ONE Google Sheets API call (values.batchGet)
+ */
+async function batchListRecords(configs, spreadsheetId = null) {
+  const sheets = getSheetsClient();
+  const targetId = resolveSpreadsheetId(spreadsheetId);
+  const ranges = configs.map((c) => `'${c.sheetTab}'!A1:ZZ`);
+
+  const res = await withQuotaRetry(() =>
+    sheets.spreadsheets.values.batchGet({
+      spreadsheetId: targetId,
+      ranges
+    })
+  );
+
+  const valueRanges = res.data.valueRanges || [];
+  const result = {};
+
+  for (let idx = 0; idx < configs.length; idx++) {
+    const config = configs[idx];
+    const values = valueRanges[idx]?.values || [];
+    const headers = values.length > 0 && values[0].length > 0 ? values[0] : config.columns;
+    const dataRows = values.length > 1 ? values.slice(1) : [];
+
+    const list = [];
+    for (let i = 0; i < dataRows.length; i++) {
+      const row = dataRows[i];
+      if (!row || row.every((cell) => cell === '' || cell === undefined || cell === null)) continue;
+      const obj = rowToObject(headers, row, config);
+      if (!obj.id) continue;
+      list.push(obj);
+    }
+    result[config.name] = list;
+  }
+
+  return result;
+}
+
 async function createRecord(config, payload, spreadsheetId = null) {
   const sheets = getSheetsClient();
   const targetId = resolveSpreadsheetId(spreadsheetId);
@@ -388,6 +426,7 @@ module.exports = {
   ensureTabsAndHeaders,
   readAllRows,
   listRecords,
+  batchListRecords,
   createRecord,
   updateRecord,
   deleteRecord,

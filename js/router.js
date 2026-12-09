@@ -22,7 +22,7 @@ import { authService } from './services/authService.js';
 import { WorkspaceSetupService } from './services/workspaceSetupService.js';
 import { getIcon } from './components/icons.js';
 import { i18n } from './i18n/i18n.js';
-import { renderLoadingSpinner, startResourcePolling } from './services/resourceService.js';
+import { renderLoadingSpinner, startResourcePolling, hasFreshResource } from './services/resourceService.js';
 
 const routes = {
   dashboard: DashboardPage,
@@ -223,7 +223,20 @@ export class Router {
     }
 
     try {
-      if (!force) {
+      const routeResourceMap = {
+        schools: 'schools',
+        teachers: 'teachers',
+        classes: 'classes',
+        subjects: 'subjects',
+        students: 'students',
+        attendance: 'attendance',
+        scores: 'scores',
+        users: 'users',
+        settings: 'settings',
+        registration: 'registration_queue'
+      };
+      const primaryResource = routeResourceMap[effectiveRouteKey];
+      if (!force && (!primaryResource || !hasFreshResource(primaryResource))) {
         renderLoadingSpinner(this.container);
       }
       await page.render(this.container);

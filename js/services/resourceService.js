@@ -5,8 +5,9 @@
  */
 
 const _inflightGets = new Map();
-const _recentGets = new Map(); // Short-lived (30s) in-memory deduplication only; cleared on any write or manual refresh
-const RECENT_GET_TTL_MS = 30000;
+const _recentGets = new Map(); // Short-lived (60s) in-memory deduplication only; cleared on any write or manual refresh
+const RECENT_GET_TTL_MS = 60000;
+let _bootstrapPromise = null;
 
 export function clearResourceMemoryCache(prefix = '') {
   if (!prefix) {
@@ -16,6 +17,37 @@ export function clearResourceMemoryCache(prefix = '') {
   for (const key of _recentGets.keys()) {
     if (key.startsWith(prefix)) _recentGets.delete(key);
   }
+}
+
+export function hasFreshResource(resourceName) {
+  const url = `/api/${encodeURIComponent(resourceName)}`;
+  const cached = _recentGets.get(url);
+  return Boolean(cached && Date.now() - cached.ts < RECENT_GET_TTL_MS);
+}
+
+export async function preloadWorkspaceBootstrap() {
+  if (_bootstrapPromise) return _bootstrapPromise;
+  _bootstrapPromise = (async () => {
+    try {
+      const res = await fetch('/api/bootstrap', { method: 'GET', credentials: 'include' });
+      if (!res.ok) return false;
+      const json = await res.json();
+      const resources = json?.resources || {};
+      const now = Date.now();
+      for (const [name, data] of Object.entries(resources)) {
+        _recentGets.set(`/api/${encodeURIComponent(name)}`, {
+          ts: now,
+          data: { data: Array.isArray(data) ? data : [] }
+        });
+      }
+      return true;
+    } catch {
+      return false;
+    } finally {
+      _bootstrapPromise = null;
+    }
+  })();
+  return _bootstrapPromise;
 }
 
 export async function apiRequest(url, options = {}) {

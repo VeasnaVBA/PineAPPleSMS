@@ -13,7 +13,7 @@ import { Sidebar } from './components/sidebar.js?v=3.1.41';
 import { Topbar } from './components/topbar.js?v=3.0.88';
 import { Router } from './router.js?v=3.2.04';
 import { LoginPage } from './pages/login.js';
-import { stopResourcePolling } from './services/resourceService.js';
+import { stopResourcePolling, preloadWorkspaceBootstrap } from './services/resourceService.js';
 
 class SchoolApp {
   constructor() {
@@ -55,6 +55,7 @@ class SchoolApp {
 
   async loadUserPreferences() {
     try {
+      await preloadWorkspaceBootstrap();
       await Promise.all([
         permissionService.load().catch(() => {}),
         themeService.init().catch(() => {}),

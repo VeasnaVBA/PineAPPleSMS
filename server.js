@@ -29,6 +29,7 @@ try {
 const loginHandler = require('./api/login');
 const logoutHandler = require('./api/logout');
 const meHandler = require('./api/me');
+const bootstrapHandler = require('./api/bootstrap');
 const resourceHandler = require('./api/[resource]');
 
 const PORT = process.env.PORT || 3000;
@@ -53,6 +54,7 @@ const server = http.createServer(async (req, res) => {
   if (reqPath === '/api/login') return loginHandler(req, res);
   if (reqPath === '/api/logout') return logoutHandler(req, res);
   if (reqPath === '/api/me') return meHandler(req, res);
+  if (reqPath === '/api/bootstrap') return bootstrapHandler(req, res);
   if (reqPath.startsWith('/api/')) return resourceHandler(req, res);
 
   let staticPath = reqPath === '/' ? '/index.html' : reqPath;

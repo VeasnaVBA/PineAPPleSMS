@@ -12,7 +12,7 @@ import { getIcon } from './icons.js';
 import { i18n, t } from '../i18n/i18n.js';
 import { authService } from '../services/authService.js';
 import { syncStateManager } from '../services/syncStateManager.js';
-import { clearResourceMemoryCache } from '../services/resourceService.js';
+import { clearResourceMemoryCache, preloadWorkspaceBootstrap } from '../services/resourceService.js';
 
 export class NavbarSyncButtons {
   static isSyncing = false;
@@ -153,6 +153,7 @@ export class NavbarSyncButtons {
       this.setRestoreLoading(true, parentElement);
       try {
         clearResourceMemoryCache();
+        await preloadWorkspaceBootstrap();
         if (window.router?.currentRoute) {
           await window.router.loadRoute(window.router.currentRoute, true);
         }
