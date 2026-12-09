@@ -13,6 +13,7 @@ import { i18n, t } from '../i18n/i18n.js';
 import { toast } from '../components/toast.js';
 import { Modal } from '../components/modal.js';
 import { getIcon } from '../components/icons.js';
+import { withSaveButton } from '../services/resourceService.js';
 
 export const SubjectsPage = {
   container: null,
@@ -25,7 +26,8 @@ export const SubjectsPage = {
     previewScore: 50,
     activeGrade: 'G7',
     selectedClassId: 'all',
-    expandedSubjectId: null
+    expandedSubjectId: null,
+    hasUnsavedOrder: false
   },
 
   async render(container) {
@@ -163,9 +165,18 @@ export const SubjectsPage = {
                    class="w-full pl-10 pr-4 py-2 text-xs sm:text-sm rounded-lg border border-border bg-card text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary shadow-2xs transition-all ${fontClass}" />
           </div>
 
-          <!-- Total Count Badge -->
-          <div class="text-xs text-muted-foreground self-end sm:self-center ${fontClass}">
-            ${isKm ? `សរុប៖ <span class="font-semibold text-foreground">${filtered.length}</span> មុខវិជ្ជា` : `Total: <span class="font-semibold text-foreground">${filtered.length}</span> Subjects`}
+          <!-- Save Order Button & Total Count Badge -->
+          <div class="flex items-center gap-3 self-end sm:self-center ${fontClass}">
+            <button id="btn-save-subject-order"
+                    type="button"
+                    ${this.state.hasUnsavedOrder ? '' : 'disabled'}
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${this.state.hasUnsavedOrder ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm' : 'border border-border bg-card text-muted-foreground'} ${fontClass}">
+              ${getIcon('save', 'w-4 h-4')}
+              <span>${isKm ? 'រក្សាទុកលំដាប់' : 'Save Order'}</span>
+            </button>
+            <div class="text-xs text-muted-foreground">
+              ${isKm ? `សរុប៖ <span class="font-semibold text-foreground">${filtered.length}</span> មុខវិជ្ជា` : `Total: <span class="font-semibold text-foreground">${filtered.length}</span> Subjects`}
+            </div>
           </div>
         </div>
 
@@ -483,6 +494,24 @@ export const SubjectsPage = {
       });
     }
 
+    // Save Order button above table
+    const saveOrderBtn = document.getElementById('btn-save-subject-order');
+    saveOrderBtn?.addEventListener('click', async () => {
+      const isKm = i18n.getLocale() === 'km';
+      const orderedIds = this.state.subjects.map(s => s.id);
+      try {
+        await withSaveButton(saveOrderBtn, async () => {
+          await SubjectService.reorderSubjects(orderedIds);
+          this.state.hasUnsavedOrder = false;
+          await this.loadData();
+          this.renderLayout();
+          toast.success(isKm ? 'បានរក្សាទុកលំដាប់មុខវិជ្ជាទៅ Google Sheets ដោយជោគជ័យ!' : 'Subject order saved to Google Sheets!');
+        }, { savingText: 'Saving...' });
+      } catch (err) {
+        toast.error(err.message || 'Error saving subject order');
+      }
+    });
+
     // Actions on table rows (toggle-scale, edit, delete, move)
     this.container.querySelectorAll('[data-action]').forEach(btn => {
       btn.addEventListener('click', async (e) => {
@@ -491,32 +520,12 @@ export const SubjectsPage = {
         const id = btn.getAttribute('data-id');
         const subject = this.state.subjects.find(s => s.id === id);
 
-        const isKm = i18n.getLocale() === 'km';
         if (action === 'move-first' && id) {
-          try {
-            await SubjectService.moveSubjectToFirst(id);
-            toast.success(isKm ? 'បានផ្លាស់ទីមុខវិជ្ជាទៅមុខគេបង្អស់' : 'Moved subject to first position');
-            await this.loadData();
-            this.renderLayout();
-          } catch (err) {
-            toast.error(err.message || 'Error moving subject');
-          }
+          this.moveLocalSubject(id, 'first');
         } else if (action === 'move-up' && id) {
-          try {
-            await SubjectService.moveSubject(id, 'up');
-            await this.loadData();
-            this.renderLayout();
-          } catch (err) {
-            toast.error(err.message || 'Error moving subject');
-          }
+          this.moveLocalSubject(id, 'up');
         } else if (action === 'move-down' && id) {
-          try {
-            await SubjectService.moveSubject(id, 'down');
-            await this.loadData();
-            this.renderLayout();
-          } catch (err) {
-            toast.error(err.message || 'Error moving subject');
-          }
+          this.moveLocalSubject(id, 'down');
         } else if (action === 'toggle-scale' && id) {
           this.state.expandedSubjectId = this.state.expandedSubjectId === id ? null : id;
           this.renderLayout();
@@ -640,12 +649,33 @@ export const SubjectsPage = {
     });
   },
 
+  moveLocalSubject(subjectId, direction) {
+    const list = [...this.state.subjects];
+    const index = list.findIndex(s => s.id === subjectId || s.code === subjectId);
+    if (index === -1) return;
+
+    if (direction === 'first') {
+      if (index === 0) return;
+      const [moved] = list.splice(index, 1);
+      list.unshift(moved);
+    } else {
+      const targetIdx = direction === 'up' ? index - 1 : index + 1;
+      if (targetIdx < 0 || targetIdx >= list.length) return;
+      const temp = list[index];
+      list[index] = list[targetIdx];
+      list[targetIdx] = temp;
+    }
+
+    this.state.subjects = list.map((s, idx) => ({ ...s, order: idx }));
+    this.state.hasUnsavedOrder = true;
+    this.renderLayout();
+  },
+
   /**
-   * Reorder subject from sourceId to targetId position
+   * Reorder subject from sourceId to targetId position (local instant move, saved via Save Order button)
    */
-  async handleReorder(sourceId, targetId) {
+  handleReorder(sourceId, targetId) {
     if (!sourceId || !targetId || sourceId === targetId) return;
-    const isKm = i18n.getLocale() === 'km';
     const list = [...this.state.subjects];
     const sourceIdx = list.findIndex(s => s.id === sourceId);
     const targetIdx = list.findIndex(s => s.id === targetId);
@@ -655,15 +685,9 @@ export const SubjectsPage = {
     const [moved] = list.splice(sourceIdx, 1);
     list.splice(targetIdx, 0, moved);
 
-    const orderedIds = list.map(s => s.id);
-    try {
-      await SubjectService.reorderSubjects(orderedIds);
-      toast.success(isKm ? 'បានផ្លាស់ទីមុខវិជ្ជាដោយជោគជ័យ' : 'Subject moved successfully');
-      await this.loadData();
-      this.renderLayout();
-    } catch (err) {
-      toast.error(err.message || 'Error moving subject');
-    }
+    this.state.subjects = list.map((s, idx) => ({ ...s, order: idx }));
+    this.state.hasUnsavedOrder = true;
+    this.renderLayout();
   },
 
   /**
