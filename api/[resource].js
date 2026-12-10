@@ -222,11 +222,7 @@ module.exports = async function handler(req, res) {
       }
 
       const deleted = await deleteRecord(config, id, targetSheetId);
-      if (!deleted) {
-        return sendJson(res, 404, { error: `${resourceName} record not found: ${id}` });
-      }
-
-      return sendJson(res, 200, { ok: true, id });
+      return sendJson(res, 200, { ok: true, id, deleted: Boolean(deleted) });
     }
 
     return sendJson(res, 405, { error: `Method ${method} not allowed` });

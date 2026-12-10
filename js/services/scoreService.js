@@ -5,6 +5,7 @@ import { authService } from './authService.js';
 import { syncStateManager } from './syncStateManager.js';
 import { SettingsService } from './settingsService.js';
 import { normalizeStudentRecord } from './studentService.js';
+import { clearResourceMemoryCache } from './resourceService.js';
 
 export const EVALUATION_PERIODS = [
   // Months Jan to Dec
@@ -703,6 +704,7 @@ export const ScoreService = {
     } catch (_) {}
 
     // 1. Map existing score records for this class & period to properly delete cleared cells
+    clearResourceMemoryCache('/api/scores');
     const allScores = await db.getAll('scores');
     const existingScoresMap = new Map();
     allScores.forEach(s => {
@@ -719,7 +721,7 @@ export const ScoreService = {
     const isAnnual = this.isAnnualPeriod(period);
 
     const toPut = [];
-    const toDelete = [];
+    const toDelete = new Set();
 
     for (const row of rows) {
       if (!isSemester && !isAnnual) {
@@ -753,11 +755,10 @@ export const ScoreService = {
               updatedAt: new Date().toISOString()
             });
           } else {
-            // Cell was cleared/deleted: remove from database so it never comes back
-            if (existingRecord) {
-              toDelete.push(existingRecord.id);
+            // Cell was cleared/deleted: remove existing record from database so it never comes back
+            if (existingRecord?.id) {
+              toDelete.add(existingRecord.id);
             }
-            toDelete.push(defaultId);
           }
         }
       }
@@ -793,10 +794,9 @@ export const ScoreService = {
               updatedAt: new Date().toISOString()
             });
           } else {
-            if (existingRecord) {
-              toDelete.push(existingRecord.id);
+            if (existingRecord?.id) {
+              toDelete.add(existingRecord.id);
             }
-            toDelete.push(defaultId);
           }
         }
       }
@@ -836,17 +836,16 @@ export const ScoreService = {
               updatedAt: new Date().toISOString()
             });
           } else {
-            if (existingRecord) {
-              toDelete.push(existingRecord.id);
+            if (existingRecord?.id) {
+              toDelete.add(existingRecord.id);
             }
-            toDelete.push(defaultId);
           }
         }
       }
     }
 
     // Atomic single transaction save for high performance
-    await db.batchSave('scores', { toPut, toDelete });
+    await db.batchSave('scores', { toPut, toDelete: Array.from(toDelete) });
     syncStateManager.markDirty('scores.saveMasterScoreSheet');
     return true;
   },

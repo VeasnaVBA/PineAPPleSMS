@@ -173,7 +173,7 @@ export const StudentPlanService = {
       if (rec && rec.value) {
         mapping = typeof rec.value === 'string' ? JSON.parse(rec.value) : rec.value;
       }
-    } catch (_) {}
+    } catch (_) { }
     return mapping || {};
   },
 
@@ -217,12 +217,12 @@ export const StudentPlanService = {
       const dbSubjects = await SubjectService.getAll();
       if (Array.isArray(dbSubjects) && dbSubjects.length > 0) {
         const activeSubjects = dbSubjects.filter(s => s.status !== 'Inactive');
-        
+
         // Ensure reading speed (ល្បឿនអំណាន) is included at top as per MoEYS SEIP template
-        const hasReading = activeSubjects.some(s => 
+        const hasReading = activeSubjects.some(s =>
           (s.name && s.name.includes('អំណាន')) || (s.nameEn && s.nameEn.toLowerCase().includes('reading'))
         );
-        
+
         const list = [...activeSubjects];
         if (!hasReading) {
           list.unshift({
@@ -252,7 +252,7 @@ export const StudentPlanService = {
         const parsed = typeof rec.value === 'string' ? JSON.parse(rec.value) : rec.value;
         if (Array.isArray(parsed)) return parsed;
       }
-    } catch (_) {}
+    } catch (_) { }
 
     // Default configuration: Show first 10 subjects, hide subjects at index >= 10
     if (Array.isArray(allSubjects) && allSubjects.length > 10) {
@@ -316,7 +316,7 @@ export const StudentPlanService = {
             phone: tRecord.phone || ''
           };
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     // Strictly resolve school from 'schools' table
@@ -340,11 +340,11 @@ export const StudentPlanService = {
     }
 
     const schoolTableName = matchedSchool ? (matchedSchool.name || matchedSchool.nameKm || '') : '';
-    const schoolTableProvince = matchedSchool?.province || 
-                                (matchedSchool?.address ? matchedSchool.address.split(',').pop().trim() : '') || 
-                                student?.birthProvince || 
-                                student?.currentProvince || 
-                                '';
+    const schoolTableProvince = matchedSchool?.province ||
+      (matchedSchool?.address ? matchedSchool.address.split(',').pop().trim() : '') ||
+      student?.birthProvince ||
+      student?.currentProvince ||
+      '';
 
     const schoolKm = schoolTableName || (await SettingsService.get('school_name_km')) || 'សាលារៀន';
     const schoolEn = (matchedSchool?.nameEn) || (await SettingsService.get('school_name_en')) || 'School';
@@ -403,9 +403,9 @@ export const StudentPlanService = {
       const m = String(sc.month || '').trim().toLowerCase();
       const a = String(sc.assessmentType || '').trim().toLowerCase();
       return m === 'first test' || a === 'first test' ||
-             m === 'តេស្តដើមឆ្នាំ' || a === 'តេស្តដើមឆ្នាំ' ||
-             m.includes('ដើមឆ្នាំ') || a.includes('ដើមឆ្នាំ') ||
-             m === 'first_test' || a === 'first_test';
+        m === 'តេស្តដើមឆ្នាំ' || a === 'តេស្តដើមឆ្នាំ' ||
+        m.includes('ដើមឆ្នាំ') || a.includes('ដើមឆ្នាំ') ||
+        m === 'first_test' || a === 'first_test';
     };
 
     const getScoreValue = (sc) => {
@@ -446,9 +446,9 @@ export const StudentPlanService = {
 
       if (m === pNorm || a === pNorm) return true;
 
-      const ep = ALL_EVALUATION_PERIODS.find(p => 
-        p.id.toLowerCase() === pNorm || 
-        p.nameKm.toLowerCase() === pNorm || 
+      const ep = ALL_EVALUATION_PERIODS.find(p =>
+        p.id.toLowerCase() === pNorm ||
+        p.nameKm.toLowerCase() === pNorm ||
         (p.nameEn && p.nameEn.toLowerCase() === pNorm)
       );
       if (ep) {
@@ -477,9 +477,9 @@ export const StudentPlanService = {
       const m = String(sc.month || '').trim().toLowerCase();
       const a = String(sc.assessmentType || '').trim().toLowerCase();
       return m.includes('semester 1') || a.includes('semester 1') ||
-             m.includes('semester1') || a.includes('semester1') ||
-             m.includes('ឆមាសទី១') || a.includes('ឆមាសទី១') ||
-             m.includes('ឆមាស១') || a.includes('ឆមាស១');
+        m.includes('semester1') || a.includes('semester1') ||
+        m.includes('ឆមាសទី១') || a.includes('ឆមាសទី១') ||
+        m.includes('ឆមាស១') || a.includes('ឆមាស១');
     };
 
     const isSemester2Score = (sc, targetSub) => {
@@ -487,9 +487,9 @@ export const StudentPlanService = {
       const m = String(sc.month || '').trim().toLowerCase();
       const a = String(sc.assessmentType || '').trim().toLowerCase();
       return m.includes('semester 2') || a.includes('semester 2') ||
-             m.includes('semester2') || a.includes('semester2') ||
-             m.includes('ឆមាសទី២') || a.includes('ឆមាសទី២') ||
-             m.includes('ឆមាស២') || a.includes('ឆមាស២');
+        m.includes('semester2') || a.includes('semester2') ||
+        m.includes('ឆមាសទី២') || a.includes('ឆមាសទី២') ||
+        m.includes('ឆមាស២') || a.includes('ឆមាស២');
     };
 
     const extractGrade = (sc, subItem) => {
@@ -715,21 +715,21 @@ export const StudentPlanService = {
     const motherName = saved.motherName || student?.motherName || '';
     const motherPhone = saved.motherPhone || student?.motherPhone || '';
     const parentName = saved.parentName ||
-                       [fatherName, motherName].filter(Boolean).join(' / ') ||
-                       student?.guardian ||
-                       '';
+      [fatherName, motherName].filter(Boolean).join(' / ') ||
+      student?.guardian ||
+      '';
     const parentPhone = saved.parentPhone ||
-                        fatherPhone ||
-                        motherPhone ||
-                        '';
+      fatherPhone ||
+      motherPhone ||
+      '';
     const teacherName = saved.teacherName || teacher.name || '';
     const teacherPhone = saved.teacherPhone || teacher.phone || '';
     const familyStatus = saved.familyStatus || student?.familyStatus || student?.notes || '';
     // School name strictly from school table
     let schoolNameFinal = schoolTableName;
     if (!schoolNameFinal) {
-      schoolNameFinal = (saved.schoolName && !saved.schoolName.includes('PineAPPleSMS')) 
-        ? saved.schoolName 
+      schoolNameFinal = (saved.schoolName && !saved.schoolName.includes('PineAPPleSMS'))
+        ? saved.schoolName
         : (schoolKm || 'សាលារៀន');
     }
     const provinceFinal = schoolTableProvince || saved.province || province;
@@ -784,7 +784,7 @@ export const StudentPlanService = {
         if (record.value && typeof record.value === 'string') {
           try {
             return JSON.parse(record.value);
-          } catch (_) {}
+          } catch (_) { }
         }
         return record;
       }

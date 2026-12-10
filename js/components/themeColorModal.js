@@ -56,8 +56,8 @@ export const ThemeColorModal = {
             </label>
             <div class="grid grid-cols-7 gap-2 pt-1">
               ${PRESET_PRIMARY_COLORS.map(c => {
-                const isSelected = (!currentColor && c.id === 'default') || (currentColor === c.hex.toLowerCase());
-                return `
+      const isSelected = (!currentColor && c.id === 'default') || (currentColor === c.hex.toLowerCase());
+      return `
                   <button type="button"
                           class="preset-color-swatch group relative w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-150 shadow-xs cursor-pointer border ${isSelected ? 'ring-2 ring-offset-2 ring-primary ring-offset-background scale-105 border-foreground' : 'border-border/60 hover:scale-105'}"
                           data-hex="${c.hex}"
@@ -66,7 +66,7 @@ export const ThemeColorModal = {
                     ${isSelected ? `<span class="text-white drop-shadow-md">${getIcon('check', 'w-4 h-4')}</span>` : ''}
                   </button>
                 `;
-              }).join('')}
+    }).join('')}
             </div>
           </div>
 

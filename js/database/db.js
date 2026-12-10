@@ -106,9 +106,8 @@ class RemoteStoreAdapter {
   async delete(storeName, key) {
     const res = getResourceForStore(storeName);
     const existing = await this.get(storeName, key);
-    const targetId = existing?.id || key;
-    if (!targetId) return false;
-    await res.remove(targetId);
+    if (!existing?.id) return false;
+    await res.remove(existing.id);
     return true;
   }
 
@@ -151,17 +150,17 @@ class RemoteStoreAdapter {
     return { name: 'Google Sheets API', version: 'v4' };
   }
 
-  close() {}
+  close() { }
 }
 
 export const globalDb = new RemoteStoreAdapter();
 export const db = new RemoteStoreAdapter();
 
 export const WORKSPACE_SYNCABLE_STORES = new Set(Object.keys(STORE_TO_RESOURCE));
-export function setWorkspaceMutationCallback() {}
-export function setSuppressWorkspaceMutation() {}
+export function setWorkspaceMutationCallback() { }
+export function setSuppressWorkspaceMutation() { }
 export function isSuppressWorkspaceMutation() { return false; }
 export async function initUserDatabase() { return db; }
-export function closeUserDatabase() {}
+export function closeUserDatabase() { }
 export async function deleteWorkspaceDatabase() { return true; }
 export function getActiveDb() { return db; }

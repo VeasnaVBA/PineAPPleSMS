@@ -2202,12 +2202,22 @@ export const ScoresPage = {
         return;
       }
       if (this.state.rows.length === 0) return;
+
+      if (this.state.saveDebounceTimer) {
+        clearTimeout(this.state.saveDebounceTimer);
+        this.state.saveDebounceTimer = null;
+      }
+      while (this.state.isSaving) {
+        await new Promise((r) => setTimeout(r, 100));
+      }
+
       const saveBtn = document.getElementById('btn-save-scores');
       if (saveBtn) {
         saveBtn.disabled = true;
         saveBtn.innerHTML = `<div class="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin"></div>`;
       }
 
+      this.state.isSaving = true;
       try {
         await ScoreService.saveMasterScoreSheet({
           classId: this.state.selectedClassId,
@@ -2231,6 +2241,7 @@ export const ScoresPage = {
       } catch (err) {
         toast.error(err.message || 'Failed to save scores');
       } finally {
+        this.state.isSaving = false;
         if (saveBtn) {
           saveBtn.disabled = false;
           saveBtn.innerHTML = `${getIcon('check', 'w-3.5 h-3.5')} <span>${i18n.getLocale() === 'km' ? 'រក្សាទុក' : 'Save'}</span>`;
