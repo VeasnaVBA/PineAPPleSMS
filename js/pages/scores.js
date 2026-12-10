@@ -19,8 +19,8 @@
  * - Instant Dynamic Calculations & Background Auto-Sync
  */
 
-import { ScoreService, EVALUATION_PERIODS, isStudentActive } from '../services/scoreService.js?v=3.1.29';
-import { ClassService } from '../services/classService.js?v=3.1.29';
+import { ScoreService, EVALUATION_PERIODS, isStudentActive } from '../services/scoreService.js?v=3.2.05';
+import { ClassService } from '../services/classService.js?v=3.2.05';
 import { SubjectService } from '../services/subjectService.js';
 import { SettingsService } from '../services/settingsService.js';
 import { SchoolService } from '../services/schoolService.js';

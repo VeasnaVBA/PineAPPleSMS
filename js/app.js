@@ -11,7 +11,7 @@ import { permissionService } from './services/permissionService.js?v=3.1.41';
 import { WorkspaceSetupService } from './services/workspaceSetupService.js';
 import { Sidebar } from './components/sidebar.js?v=3.1.41';
 import { Topbar } from './components/topbar.js?v=3.0.88';
-import { Router } from './router.js?v=3.2.04';
+import { Router } from './router.js?v=3.2.05';
 import { LoginPage } from './pages/login.js';
 import { stopResourcePolling, preloadWorkspaceBootstrap } from './services/resourceService.js';
 
