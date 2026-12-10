@@ -509,9 +509,12 @@ export const ScoreService = {
       // 1. First pass: load existing raw scores
       subjectsWithMeta.forEach(sub => {
         const scRecord = scoreMap.get(`${stu.id}_${sub.id}`);
-        const val = scRecord !== undefined && scRecord !== null 
-          ? (Number(scRecord.totalScore ?? scRecord.examScore) || 0) 
-          : null;
+        const rawScore = scRecord !== undefined && scRecord !== null
+          ? [scRecord.totalScore, scRecord.examScore, scRecord.score].find(
+              v => v !== undefined && v !== null && String(v).trim() !== ''
+            )
+          : undefined;
+        const val = rawScore !== undefined ? (Number(rawScore) || 0) : null;
         subjectScores[sub.id] = val;
       });
 
@@ -558,9 +561,12 @@ export const ScoreService = {
           }
           if (val === null) {
             const sc = scoreMap.get(`${stu.id}_sem_month_${mIdx}`) || (stu.studentId ? scoreMap.get(`${stu.studentId}_sem_month_${mIdx}`) : null);
-            val = (sc !== undefined && sc !== null) 
-              ? (Number(sc.totalScore ?? sc.examScore) || null) 
-              : null;
+            const rawVal = sc !== undefined && sc !== null
+              ? [sc.totalScore, sc.examScore, sc.score].find(
+                  v => v !== undefined && v !== null && String(v).trim() !== ''
+                )
+              : undefined;
+            val = rawVal !== undefined ? (Number(rawVal) || null) : null;
           }
           monthScores[mIdx] = val;
           if (val !== null && val !== undefined && val !== '') {
@@ -744,14 +750,18 @@ export const ScoreService = {
               subjectNameKm: sub.name,
               subjectNameEn: sub.nameEn || sub.name,
               month: period,
+              period,
               assessmentType: period,
               assignmentScore: 0,
               examScore: numVal,
               totalScore: numVal,
               fullScore,
+              score: numVal,
+              maxScore: fullScore,
               percentage: fullScore > 0 ? Math.min(100, Math.round((numVal / fullScore) * 100)) : 0,
               grade: gradeInfo.grade,
               notes: '',
+              note: '',
               updatedAt: new Date().toISOString()
             });
           } else {
@@ -783,14 +793,18 @@ export const ScoreService = {
               subjectNameKm: `ពិន្ទុខែទី${mIdx + 1}`,
               subjectNameEn: `Month ${mIdx + 1}`,
               month: period,
+              period,
               assessmentType: period,
               assignmentScore: 0,
               examScore: numVal,
               totalScore: numVal,
               fullScore: 50,
+              score: numVal,
+              maxScore: 50,
               percentage: Math.min(100, Math.round((numVal / 50) * 100)),
               grade: SubjectService.calculateGrade(numVal, 50).grade,
               notes: '',
+              note: '',
               updatedAt: new Date().toISOString()
             });
           } else {
@@ -825,14 +839,18 @@ export const ScoreService = {
               subjectNameKm: item.nameKm,
               subjectNameEn: item.nameEn,
               month: period,
+              period,
               assessmentType: period,
               assignmentScore: 0,
               examScore: numVal,
               totalScore: numVal,
               fullScore: 50,
+              score: numVal,
+              maxScore: 50,
               percentage: Math.min(100, Math.round((numVal / 50) * 100)),
               grade: SubjectService.calculateGrade(numVal, 50).grade,
               notes: '',
+              note: '',
               updatedAt: new Date().toISOString()
             });
           } else {
@@ -968,14 +986,18 @@ export const ScoreService = {
         academicYear: sc.academicYear,
         subjectId: sc.subjectId,
         month: sc.month,
+        period: sc.month,
         assessmentType: sc.assessmentType,
         assignmentScore: Number(sc.assignmentScore) || 0,
         examScore: Number(sc.examScore) || 0,
         totalScore: Number(sc.total) || 0,
         fullScore: Number(sc.fullScore) || 100,
+        score: Number(sc.total) || 0,
+        maxScore: Number(sc.fullScore) || 100,
         percentage: Number(sc.percentage) || 0,
         grade: sc.grade || 'F',
         notes: sc.notes || '',
+        note: sc.notes || '',
         updatedAt: new Date().toISOString()
       });
     }

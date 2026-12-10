@@ -110,6 +110,21 @@ function objectToRow(headers, obj) {
   return headers.map((col) => serializeCell(obj[col]));
 }
 
+async function syncMissingHeaders(sheets, targetId, config, headers) {
+  const existingSet = new Set(headers);
+  const missing = (config.columns || []).filter((col) => !existingSet.has(col));
+  if (missing.length === 0) return headers;
+
+  const nextHeaders = [...headers, ...missing];
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: targetId,
+    range: `'${config.sheetTab}'!A1`,
+    valueInputOption: 'RAW',
+    requestBody: { values: [nextHeaders] }
+  });
+  return nextHeaders;
+}
+
 /**
  * Ensure all required tabs and header rows exist in a spreadsheet
  */
@@ -252,7 +267,8 @@ async function batchListRecords(configs, spreadsheetId = null) {
 async function createRecord(config, payload, spreadsheetId = null) {
   const sheets = getSheetsClient();
   const targetId = resolveSpreadsheetId(spreadsheetId);
-  const { headers } = await readAllRows(config, targetId);
+  const { headers: rawHeaders } = await readAllRows(config, targetId);
+  const headers = await syncMissingHeaders(sheets, targetId, config, rawHeaders);
 
   const now = new Date().toISOString();
   const record = {
@@ -279,7 +295,8 @@ async function createRecord(config, payload, spreadsheetId = null) {
 async function updateRecord(config, id, payload, spreadsheetId = null) {
   const sheets = getSheetsClient();
   const targetId = resolveSpreadsheetId(spreadsheetId);
-  const { headers, items } = await readAllRows(config, targetId);
+  const { headers: rawHeaders, items } = await readAllRows(config, targetId);
+  const headers = await syncMissingHeaders(sheets, targetId, config, rawHeaders);
 
   const target = items.find((entry) => String(entry.data.id) === String(id));
   if (!target) {
@@ -355,7 +372,8 @@ async function deleteRecord(config, id, spreadsheetId = null) {
 async function batchUpsertRecords(config, records, spreadsheetId = null) {
   const sheets = getSheetsClient();
   const targetId = resolveSpreadsheetId(spreadsheetId);
-  const { headers, items } = await readAllRows(config, targetId);
+  const { headers: rawHeaders, items } = await readAllRows(config, targetId);
+  const headers = await syncMissingHeaders(sheets, targetId, config, rawHeaders);
 
   const existingById = new Map();
   for (const entry of items) {

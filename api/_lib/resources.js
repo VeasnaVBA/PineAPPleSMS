@@ -144,7 +144,9 @@ const RESOURCES = {
     sheetTab: 'Scores',
     columns: [
       'id', 'createdAt', 'updatedAt', 'studentId', 'classId', 'subjectId',
-      'academicYear', 'month', 'period', 'assessmentType', 'score', 'maxScore', 'note'
+      'subjectNameKm', 'subjectNameEn', 'academicYear', 'month', 'period',
+      'assessmentType', 'assignmentScore', 'examScore', 'totalScore', 'fullScore',
+      'percentage', 'grade', 'notes', 'score', 'maxScore', 'note'
     ],
     required: ['studentId', 'classId', 'subjectId'],
     jsonColumns: [],
