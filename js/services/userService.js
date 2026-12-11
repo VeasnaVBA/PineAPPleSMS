@@ -40,7 +40,7 @@ export const UserService = {
 
   async countActiveAdmins() {
     const users = await globalDb.getAll('users');
-    return users.filter((u) => String(u.role || '').toUpperCase() === 'ADMIN' && String(u.status || '').toUpperCase() === 'ACTIVE').length;
+    return users.filter((u) => String(u.role || '').trim().toUpperCase() === 'ADMIN' && String(u.status || 'ACTIVE').trim().toUpperCase() === 'ACTIVE').length;
   },
 
   async create({ displayName, username, password, role, classId = null, sheetId = '' }) {
@@ -141,7 +141,7 @@ export const UserService = {
     const user = await this._getRawById(id);
     if (!user) throw new Error('User not found.');
 
-    const newStatus = user.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
+    const newStatus = String(user.status || 'ACTIVE').trim().toUpperCase() === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
     if (newStatus === 'DISABLED' && user.role === 'ADMIN') {
       const activeAdmins = await this.countActiveAdmins();
       if (activeAdmins <= 1) {
@@ -168,13 +168,29 @@ export const UserService = {
     return true;
   },
 
-  async deleteUserWithData(targetUser) {
+  async deleteUserWithData(targetUser, { deleteDriveFile = true, onProgress } = {}) {
     if (!targetUser) throw new Error('Target user is required.');
-    if (targetUser.role === 'ADMIN') {
-      throw new Error('Cannot delete the primary Admin account.');
+    if (String(targetUser.role || '').toUpperCase() === 'ADMIN') {
+      throw new Error('Cannot delete an Admin account.');
     }
 
-    await globalDb.delete('users', targetUser.id);
+    if (deleteDriveFile && targetUser.sheetId) onProgress?.('deletingDrive');
+    onProgress?.('deletingAccount');
+
+    const query = new URLSearchParams({
+      id: String(targetUser.id),
+      deleteWorkspace: deleteDriveFile ? 'true' : 'false'
+    });
+    const response = await fetch(`/api/users?${query.toString()}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(payload?.error || `Failed to delete account (${response.status}).`);
+    }
+    if (!payload.deleted) throw new Error('The user account was not deleted.');
+
     try {
       await authService.clearAllCaches();
     } catch (_) {}
@@ -189,9 +205,9 @@ export const UserService = {
 
     return {
       success: true,
-      driveDeleted: false,
-      localDeleted: true,
+      driveDeleted: Boolean(payload.workspaceDeleted),
+      workspaceRetained: Boolean(payload.workspaceRetained),
       userDeleted: true
     };
-  }
+  },
 };
