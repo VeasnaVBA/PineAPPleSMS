@@ -61,7 +61,7 @@ async function prepareUserPayload(body, isCreate = false) {
 
   if (next.password !== undefined && String(next.password).trim() !== '') {
     const password = String(next.password).trim();
-    if (password.length < 4) throw badRequest('Password must be at least 4 characters long.');
+    if (password.length < 8) throw badRequest('Password must be at least 8 characters long.');
     next.passwordHash = await bcrypt.hash(password, 10);
   } else if (isCreate) {
     throw badRequest('Password is required when creating a user.');
