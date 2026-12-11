@@ -9,6 +9,8 @@ import { db } from '../database/db.js';
 import { SettingsService } from './settingsService.js';
 import { syncStateManager } from './syncStateManager.js';
 
+let _seedingPromise = null;
+
 export const GRADES = ['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12'];
 
 export const DEFAULT_SUBJECTS = [
@@ -331,49 +333,87 @@ export const SubjectService = {
     return code;
   },
 
+  async isSubjectsInitialized() {
+    try {
+      const val = await SettingsService.get('subjects_initialized');
+      return val === true || val === 'true';
+    } catch (_) {
+      return false;
+    }
+  },
+
+  async markSubjectsInitialized() {
+    try {
+      await SettingsService.set('subjects_initialized', 'true');
+    } catch (_) {}
+  },
+
+  buildDefaultSubjectRecords() {
+    const now = new Date().toISOString();
+    return DEFAULT_SUBJECTS.map((s, idx) => ({
+      ...s,
+      order: idx,
+      createdAt: now,
+      updatedAt: now
+    }));
+  },
+
   /**
-   * Get all subjects with auto-seeding if newly initialized, sorted by order
+   * Get all subjects with one-time auto-seeding if newly initialized, sorted by order
    */
   async getAll() {
     let list = [];
+    let dbAccessSucceeded = false;
     try {
       const database = await db.open();
       if (database && database.objectStoreNames && database.objectStoreNames.contains('subjects')) {
         const dbList = await db.getAll('subjects');
+        dbAccessSucceeded = true;
         if (Array.isArray(dbList) && dbList.length > 0) {
           list = dbList;
         } else {
-          // Auto-seed default MoEYS standard subjects with explicit order
-          for (let i = 0; i < DEFAULT_SUBJECTS.length; i++) {
-            const item = { ...DEFAULT_SUBJECTS[i], order: i };
-            try {
-              await db.add('subjects', {
-                ...item,
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString()
+          const initialized = await this.isSubjectsInitialized();
+          if (!initialized) {
+            if (!_seedingPromise) {
+              _seedingPromise = (async () => {
+                const seeded = this.buildDefaultSubjectRecords();
+                await db.batchSave('subjects', { toPut: seeded });
+                await this.markSubjectsInitialized();
+              })().finally(() => {
+                _seedingPromise = null;
               });
-            } catch (_) {}
+            }
+            await _seedingPromise;
+            list = await db.getAll('subjects');
+          } else {
+            list = [];
           }
-          list = await db.getAll('subjects');
         }
       }
     } catch (err) {
       console.warn('Subjects store access notice, falling back:', err);
     }
 
-    // Fallback using settings store
-    if (!list || list.length === 0) {
+    // Fallback using settings store only when subjects store is unavailable
+    if (!dbAccessSucceeded && (!list || list.length === 0)) {
       try {
         const stored = await SettingsService.get('subjects_catalog');
-        if (Array.isArray(stored) && stored.length > 0) {
+        if (Array.isArray(stored)) {
           list = stored;
         } else {
-          const seeded = DEFAULT_SUBJECTS.map((s, idx) => ({ ...s, order: idx }));
-          await SettingsService.set('subjects_catalog', seeded);
-          list = seeded;
+          const initialized = await this.isSubjectsInitialized();
+          if (!initialized) {
+            const seeded = this.buildDefaultSubjectRecords();
+            await SettingsService.set('subjects_catalog', seeded);
+            await this.markSubjectsInitialized();
+            list = seeded;
+          }
         }
       } catch (_) {
-        list = DEFAULT_SUBJECTS.map((s, idx) => ({ ...s, order: idx }));
+        const initialized = await this.isSubjectsInitialized();
+        if (!initialized) {
+          list = this.buildDefaultSubjectRecords();
+        }
       }
     }
 
@@ -539,14 +579,12 @@ export const SubjectService = {
     const target = subjects.find(s => s.id === id || s.code === id);
     if (!target) return false;
 
-    try {
-      const database = await db.open();
-      if (database && database.objectStoreNames && database.objectStoreNames.contains('subjects')) {
-        await db.delete('subjects', target.id);
-      }
-    } catch (err) {
-      console.warn('Could not delete subject from IndexedDB:', err);
+    const database = await db.open();
+    if (database && database.objectStoreNames && database.objectStoreNames.contains('subjects')) {
+      await db.delete('subjects', target.id);
     }
+
+    await this.markSubjectsInitialized();
 
     try {
       const updatedList = subjects.filter(s => s.id !== target.id);
@@ -648,24 +686,15 @@ export const SubjectService = {
    * Restore standard default curriculum subjects
    */
   async restoreDefaults() {
-    try {
-      const database = await db.open();
-      if (database && database.objectStoreNames && database.objectStoreNames.contains('subjects')) {
-        await db.clear('subjects');
-        for (let i = 0; i < DEFAULT_SUBJECTS.length; i++) {
-          const item = { ...DEFAULT_SUBJECTS[i], order: i };
-          await db.add('subjects', {
-            ...item,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-          });
-        }
-      }
-    } catch (err) {
-      console.warn('Could not clear and re-seed IndexedDB subjects:', err);
+    const seeded = this.buildDefaultSubjectRecords();
+    const database = await db.open();
+    if (database && database.objectStoreNames && database.objectStoreNames.contains('subjects')) {
+      await db.clear('subjects');
+      await db.batchSave('subjects', { toPut: seeded });
     }
 
-    const seeded = DEFAULT_SUBJECTS.map((s, idx) => ({ ...s, order: idx }));
+    await this.markSubjectsInitialized();
+
     try {
       await SettingsService.set('subjects_catalog', seeded);
     } catch (_) {}

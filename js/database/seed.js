@@ -86,16 +86,22 @@ export async function seedWorkspaceBaseline() {
       await db.put('settings', { key: 'school_name_km', value: 'ប្រព័ន្ធគ្រប់គ្រងសាលារៀន PineAPPleSMS' });
     }
 
-    // 3. Ensure default Subjects exist in active workspace
-    const subjectCount = await db.count('subjects');
-    if (subjectCount === 0) {
-      for (const item of DEFAULT_SUBJECTS) {
-        await db.put('subjects', {
+    // 3. Ensure default Subjects exist in active workspace (only if never initialized)
+    const subjectsInit = await db.get('settings', 'subjects_initialized');
+    const isSubjectsInitialized = subjectsInit && (subjectsInit.value === true || subjectsInit.value === 'true');
+    if (!isSubjectsInitialized) {
+      const subjectCount = await db.count('subjects');
+      if (subjectCount === 0) {
+        const now = new Date().toISOString();
+        const seeded = DEFAULT_SUBJECTS.map((item, idx) => ({
           ...item,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        });
+          order: idx,
+          createdAt: now,
+          updatedAt: now
+        }));
+        await db.batchSave('subjects', { toPut: seeded });
       }
+      await db.put('settings', { key: 'subjects_initialized', value: 'true' });
     }
 
     console.log('[Workspace] Baseline settings and default subjects initialized for active workspace.');

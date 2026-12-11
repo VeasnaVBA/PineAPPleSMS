@@ -342,27 +342,28 @@ async function deleteRecord(config, id, spreadsheetId = null) {
   const targetId = resolveSpreadsheetId(spreadsheetId);
   const { items } = await readAllRows(config, targetId);
 
-  const target = items.find((entry) => String(entry.data.id) === String(id));
-  if (!target) {
+  const targets = items.filter((entry) => String(entry.data.id) === String(id));
+  if (targets.length === 0) {
     return false;
   }
+
+  // Delete from bottom to top so earlier row indices do not shift
+  targets.sort((a, b) => b.rowNumber - a.rowNumber);
 
   const sheetNumericId = await getSheetNumericId(sheets, targetId, config.sheetTab);
   await sheets.spreadsheets.batchUpdate({
     spreadsheetId: targetId,
     requestBody: {
-      requests: [
-        {
-          deleteDimension: {
-            range: {
-              sheetId: sheetNumericId,
-              dimension: 'ROWS',
-              startIndex: target.rowNumber - 1,
-              endIndex: target.rowNumber
-            }
+      requests: targets.map((target) => ({
+        deleteDimension: {
+          range: {
+            sheetId: sheetNumericId,
+            dimension: 'ROWS',
+            startIndex: target.rowNumber - 1,
+            endIndex: target.rowNumber
           }
         }
-      ]
+      }))
     }
   });
 

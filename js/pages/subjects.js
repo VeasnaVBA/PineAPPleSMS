@@ -1153,13 +1153,19 @@ export const SubjectsPage = {
       modal.close();
     });
 
-    modalEl.querySelector('#confirm-del-proceed')?.addEventListener('click', async () => {
+    const proceedBtn = modalEl.querySelector('#confirm-del-proceed');
+    proceedBtn?.addEventListener('click', async () => {
       try {
-        await SubjectService.delete(subject.id);
-        toast.success(t('subjects.deletedSuccess') || 'បានលុបមុខវិជ្ជាដោយជោគជ័យ');
-        modal.close();
-        await this.loadData();
-        this.renderLayout();
+        await withSaveButton(proceedBtn, async () => {
+          const deleted = await SubjectService.delete(subject.id);
+          if (!deleted) {
+            throw new Error(isKm ? 'រកមិនឃើញមុខវិជ្ជាដើម្បីលុបទេ' : 'Subject not found to delete');
+          }
+          toast.success(t('subjects.deletedSuccess') || 'បានលុបមុខវិជ្ជាដោយជោគជ័យ');
+          modal.close();
+          await this.loadData();
+          this.renderLayout();
+        }, { savingText: isKm ? 'កំពុងលុប...' : 'Deleting...' });
       } catch (err) {
         toast.error(err.message);
       }
