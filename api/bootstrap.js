@@ -1,6 +1,6 @@
 /**
  * Batch Bootstrap Endpoint: GET /api/bootstrap
- * Reads all core workspace tabs in ONE Google Sheets values.batchGet call.
+ * Reads the core workspace resources from Supabase.
  */
 const { getResourceConfig } = require('./_lib/resources');
 const { batchListRecords, getSheetId } = require('./_lib/sheets');
@@ -36,7 +36,7 @@ module.exports = async function handler(req, res) {
       ? (assignedSheetId || getSheetId())
       : (assignedSheetId && assignedSheetId !== getSheetId() ? assignedSheetId : '');
     if (!targetSheetId) {
-      return sendJson(res, 403, { error: 'This account has no assigned Google Sheets workspace. Ask an administrator to configure it.' });
+      return sendJson(res, 403, { error: 'This account has no assigned database workspace. Ask an administrator to configure it.' });
     }
 
     const configs = BOOTSTRAP_RESOURCES.map((name) => getResourceConfig(name)).filter(Boolean);
