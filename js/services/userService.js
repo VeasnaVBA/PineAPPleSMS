@@ -56,8 +56,8 @@ export const UserService = {
     if (!/^[a-z0-9_.-]+$/.test(cleanUsername)) {
       throw new Error(isKm ? 'ឈ្មោះគណនីអាចប្រើបានតែអក្សរ លេខ និងសញ្ញា (_ . -) ប៉ុណ្ណោះ។' : 'Username can only contain letters, numbers, and (_ . -).');
     }
-    if (!password || password.length < 4) {
-      throw new Error(isKm ? 'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងហោចណាស់ ៤ តួអក្សរ។' : 'Password must be at least 4 characters long.');
+    if (!password || password.trim().length < 8) {
+      throw new Error(isKm ? 'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងហោចណាស់ ៨ តួអក្សរ។' : 'Password must be at least 8 characters long.');
     }
     const cleanRole = (role || '').trim().toUpperCase();
     if (!['ADMIN', 'DIRECTOR', 'TEACHER', 'OFFICER'].includes(cleanRole)) {
@@ -126,8 +126,8 @@ export const UserService = {
     }
 
     if (password && password.trim()) {
-      if (password.trim().length < 4) {
-        throw new Error('Password must be at least 4 characters long.');
+      if (password.trim().length < 8) {
+        throw new Error('Password must be at least 8 characters long.');
       }
       updates.password = password.trim();
     }
