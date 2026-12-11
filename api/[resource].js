@@ -114,8 +114,8 @@ function resolveTargetSpreadsheetId(config, auth, req) {
   }
 
   // Never send an unconfigured non-admin account to the shared master sheet.
-  const assignedSheetId = String(auth.sheetId || '').trim();
-  return assignedSheetId ? extractSheetId(assignedSheetId) : null;
+  const assignedSheetId = extractSheetId(auth.sheetId);
+  return assignedSheetId && assignedSheetId !== getSheetId() ? assignedSheetId : null;
 }
 
 function isActiveAdmin(user) {
@@ -191,6 +191,9 @@ module.exports = async function handler(req, res) {
         if (existingUsers.some((user) => String(user.username || '').trim().toLowerCase() === payload.username)) {
           return sendJson(res, 409, { error: 'Username already exists.' });
         }
+        if (payload.role !== 'ADMIN' && extractSheetId(payload.sheetId) === getSheetId()) {
+          return sendJson(res, 400, { error: 'A non-admin account cannot use the shared master spreadsheet as its workspace.' });
+        }
 
         const provision = await provisionUserWorkspaceSheet({
           username: payload.username,
@@ -227,6 +230,10 @@ module.exports = async function handler(req, res) {
         delete payload.username;
 
         if (payload.sheetId !== undefined && String(payload.sheetId).trim() !== '') {
+          const effectiveRoleForWorkspace = String(payload.role || current.role || '').toUpperCase();
+          if (effectiveRoleForWorkspace !== 'ADMIN' && extractSheetId(payload.sheetId) === getSheetId()) {
+            return sendJson(res, 400, { error: 'A non-admin account cannot use the shared master spreadsheet as its workspace.' });
+          }
           const provision = await provisionUserWorkspaceSheet({
             username: current.username,
             role: payload.role || current.role,
