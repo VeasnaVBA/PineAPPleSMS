@@ -100,7 +100,7 @@ async function main() {
 
   if (existingUsers.length === 0) {
     const adminUsername = String(process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase();
-    const adminPassword = String(process.env.ADMIN_PASSWORD || '');
+    const adminPassword = String(process.env.ADMIN_PASSWORD || '').trim();
     if (adminUsername.length < 3 || !/^[a-z0-9_.-]+$/.test(adminUsername)) {
       throw new Error('ADMIN_USERNAME must be at least 3 characters and use only letters, numbers, periods, underscores, or hyphens.');
     }
