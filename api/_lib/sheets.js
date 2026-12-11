@@ -78,6 +78,57 @@ function serializeCell(val) {
   return String(val);
 }
 
+// Google Sheets rejects any individual cell value above 50,000 characters.
+// Keep a margin and spill long serialized values into adjacent overflow columns.
+const MAX_CELL_CHUNK_LENGTH = 40000;
+const OVERFLOW_HEADER_PREFIX = '__overflow_v1__';
+
+function overflowHeader(column, partIndex) {
+  return `${OVERFLOW_HEADER_PREFIX}${encodeURIComponent(column)}__${partIndex}`;
+}
+
+function parseOverflowHeader(header) {
+  if (!String(header || '').startsWith(OVERFLOW_HEADER_PREFIX)) return null;
+  const match = String(header).match(/^__overflow_v1__(.+)__([1-9]\d*)$/);
+  if (!match) return null;
+  try {
+    return { column: decodeURIComponent(match[1]), partIndex: Number(match[2]) };
+  } catch (_) {
+    return null;
+  }
+}
+
+function splitCellValue(value) {
+  const text = String(value ?? '');
+  const parts = [];
+  let part = '';
+  for (const character of text) {
+    if (part.length + character.length > MAX_CELL_CHUNK_LENGTH) {
+      parts.push(part);
+      part = '';
+    }
+    part += character;
+  }
+  if (part || parts.length === 0) parts.push(part);
+  return parts;
+}
+
+function getOverflowHeaders(headers, records) {
+  const logicalHeaders = headers.filter((header) => !parseOverflowHeader(header));
+  const required = new Set();
+  for (const record of records) {
+    for (const column of logicalHeaders) {
+      const value = serializeCell(record?.[column]);
+      if (value.length <= MAX_CELL_CHUNK_LENGTH) continue;
+      const parts = splitCellValue(value);
+      for (let partIndex = 1; partIndex < parts.length; partIndex++) {
+        required.add(overflowHeader(column, partIndex));
+      }
+    }
+  }
+  return [...required];
+}
+
 function deserializeCell(raw, colName, config) {
   if (raw === undefined || raw === null || raw === '') return '';
   const str = String(raw);
@@ -100,22 +151,57 @@ function rowToObject(headers, row, config) {
   const obj = {};
   for (let i = 0; i < headers.length; i++) {
     const col = headers[i];
-    if (!col) continue;
-    obj[col] = deserializeCell(row[i], col, config);
+    if (!col || parseOverflowHeader(col)) continue;
+
+    let raw = row[i] ?? '';
+    for (let partIndex = 1; ; partIndex++) {
+      const overflowColumnIndex = headers.indexOf(overflowHeader(col, partIndex));
+      if (overflowColumnIndex === -1) break;
+      raw += row[overflowColumnIndex] ?? '';
+    }
+    obj[col] = deserializeCell(raw, col, config);
   }
   return obj;
 }
 
 function objectToRow(headers, obj) {
-  return headers.map((col) => serializeCell(obj[col]));
+  const row = new Array(headers.length).fill('');
+  for (let i = 0; i < headers.length; i++) {
+    const col = headers[i];
+    const overflow = parseOverflowHeader(col);
+    if (overflow) continue;
+
+    const value = serializeCell(obj[col]);
+    const parts = value.length > MAX_CELL_CHUNK_LENGTH ? splitCellValue(value) : [value];
+    row[i] = parts[0] || '';
+    for (let partIndex = 1; partIndex < parts.length; partIndex++) {
+      const overflowColumnIndex = headers.indexOf(overflowHeader(col, partIndex));
+      if (overflowColumnIndex === -1) {
+        throw new Error(`Google Sheets overflow columns are missing for "${col}". Please retry the save.`);
+      }
+      row[overflowColumnIndex] = parts[partIndex];
+    }
+  }
+  return row;
 }
 
-async function syncMissingHeaders(sheets, targetId, config, headers) {
-  const existingSet = new Set(headers);
-  const missing = (config.columns || []).filter((col) => !existingSet.has(col));
-  if (missing.length === 0) return headers;
+async function syncMissingHeaders(sheets, targetId, config, headers, records = []) {
+  const nextHeaders = [...headers];
+  const existingSet = new Set(nextHeaders);
+  for (const column of config.columns || []) {
+    if (!existingSet.has(column)) {
+      existingSet.add(column);
+      nextHeaders.push(column);
+    }
+  }
+  for (const column of getOverflowHeaders(nextHeaders, records)) {
+    if (!existingSet.has(column)) {
+      existingSet.add(column);
+      nextHeaders.push(column);
+    }
+  }
+  if (nextHeaders.length === headers.length) return headers;
 
-  const nextHeaders = [...headers, ...missing];
   await sheets.spreadsheets.values.update({
     spreadsheetId: targetId,
     range: `'${config.sheetTab}'!A1`,
@@ -284,8 +370,6 @@ async function createRecord(config, payload, spreadsheetId = null) {
   const sheets = getSheetsClient();
   const targetId = resolveSpreadsheetId(spreadsheetId);
   const { headers: rawHeaders } = await readAllRows(config, targetId);
-  const headers = await syncMissingHeaders(sheets, targetId, config, rawHeaders);
-
   const now = new Date().toISOString();
   const record = {
     ...payload,
@@ -293,6 +377,7 @@ async function createRecord(config, payload, spreadsheetId = null) {
     createdAt: payload.createdAt || now,
     updatedAt: now
   };
+  const headers = await syncMissingHeaders(sheets, targetId, config, rawHeaders, [record]);
 
   const row = objectToRow(headers, record);
   const endCol = columnIndexToLetter(Math.max(headers.length - 1, 0));
@@ -312,7 +397,6 @@ async function updateRecord(config, id, payload, spreadsheetId = null) {
   const sheets = getSheetsClient();
   const targetId = resolveSpreadsheetId(spreadsheetId);
   const { headers: rawHeaders, items } = await readAllRows(config, targetId);
-  const headers = await syncMissingHeaders(sheets, targetId, config, rawHeaders);
 
   const target = items.find((entry) => String(entry.data.id) === String(id));
   if (!target) {
@@ -327,6 +411,7 @@ async function updateRecord(config, id, payload, spreadsheetId = null) {
     createdAt: target.data.createdAt || now,
     updatedAt: now
   };
+  const headers = await syncMissingHeaders(sheets, targetId, config, rawHeaders, [updated]);
 
   const row = objectToRow(headers, updated);
   const endCol = columnIndexToLetter(Math.max(headers.length - 1, 0));
@@ -394,7 +479,7 @@ async function batchUpsertRecords(config, records, spreadsheetId = null) {
   const sheets = getSheetsClient();
   const targetId = resolveSpreadsheetId(spreadsheetId);
   const { headers: rawHeaders, items } = await readAllRows(config, targetId);
-  const headers = await syncMissingHeaders(sheets, targetId, config, rawHeaders);
+  const headers = await syncMissingHeaders(sheets, targetId, config, rawHeaders, records);
 
   const existingById = new Map();
   for (const entry of items) {
