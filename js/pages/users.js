@@ -86,7 +86,7 @@ export const UsersPage = {
           <div id="users-header-actions" class="${this.activeTab === 'tab-accounts' ? 'flex' : 'hidden'} items-center gap-2 flex-wrap self-start sm:self-auto">
             <!-- Account list refresh -->
             <button id="btn-users-refresh" type="button"
-                    title="${isKm ? 'ទាញបញ្ជីគណនីថ្មីពី Google Sheets' : 'Reload accounts from Google Sheets'}"
+                    title="${isKm ? 'ទាញបញ្ជីគណនីថ្មីពី Supabase' : 'Reload accounts from Supabase'}"
                     class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-semibold text-xs sm:text-sm shadow-2xs transition-all cursor-pointer">
               ${getIcon('rotateCw', 'w-4 h-4 text-primary')}
               <span>${isKm ? 'ធ្វើបច្ចុប្បន្នភាព' : 'Refresh Accounts'}</span>
@@ -304,8 +304,8 @@ export const UsersPage = {
               ${getIcon('lock', 'w-4 h-4 text-teal-600 dark:text-teal-400 flex-shrink-0')}
               <span>
                 ${isKm 
-                  ? 'ការផ្លាស់ប្តូរសិទ្ធិនឹងមានប្រសិទ្ធភាពភ្លាមៗចំពោះរបារចំហៀងរបស់ Officer និង Route Guard ហើយ sync ដោយស្វ័យប្រវត្តទៅ Google Sheets។' 
-                  : 'Officer permission changes take effect immediately across the Officer sidebar and route guards, and sync to Google Sheets.'}
+                  ? 'ការផ្លាស់ប្តូរសិទ្ធិនឹងមានប្រសិទ្ធភាពភ្លាមៗចំពោះរបារចំហៀងរបស់ Officer និង Route Guard ហើយ sync ដោយស្វ័យប្រវត្តទៅ Supabase។' 
+                  : 'Officer permission changes take effect immediately across the Officer sidebar and route guards, and sync to Supabase.'}
               </span>
             </div>
           </div>
@@ -459,7 +459,7 @@ export const UsersPage = {
         label: isKm ? 'ការកំណត់ប្រព័ន្ធ' : 'Settings',
         icon: 'settings',
         isPrimary: false,
-        desc: isKm ? 'ការកំណត់ផ្ទាល់ខ្លួន និងសមកាលកម្មទិន្នន័យទៅ Google Sheet របស់ Officer ផ្ទាល់' : 'Personal settings & sync to Officer account Google Sheet only'
+        desc: isKm ? 'ការកំណត់ផ្ទាល់ខ្លួន និងសមកាលកម្មទិន្នន័យទៅ workspace របស់ Officer ផ្ទាល់' : 'Personal settings & sync to Officer account workspace only'
       }
     ];
 
@@ -718,7 +718,7 @@ export const UsersPage = {
       });
     });
 
-    // Refresh the account list from Google Sheets.
+    // Refresh the account list from Supabase.
     document.getElementById('btn-users-refresh')?.addEventListener('click', async (e) => {
       const button = e.currentTarget;
       button.disabled = true;
@@ -730,7 +730,7 @@ export const UsersPage = {
       `;
       try {
         await this.reload();
-        toast.success(isKm ? 'បានផ្ទុកបញ្ជីគណនីពី Google Sheets រួចរាល់' : 'Accounts refreshed from Google Sheets.');
+        toast.success(isKm ? 'បានផ្ទុកបញ្ជីគណនីពី Supabase រួចរាល់' : 'Accounts refreshed from Supabase.');
       } catch (err) {
         toast.error(err.message);
       } finally {
@@ -994,19 +994,19 @@ export const UsersPage = {
                  class="w-full h-10 px-3 py-2 rounded-md border border-input bg-background text-sm text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring box-border shadow-xs" />
         </div>
 
-        <!-- Per-User Google Sheet ID -->
+        <!-- Per-User workspace ID -->
         <div>
           <label class="block font-semibold text-foreground mb-1">
-            ${isKm ? 'Google Sheet ID ឬ URL សម្រាប់គណនីនេះ (ស្រេចចិត្ត)' : 'User Database Google Sheet ID or URL (Optional)'}
+            ${isKm ? 'workspace ID ឬ URL សម្រាប់គណនីនេះ (ស្រេចចិត្ត)' : 'User Database Workspace ID (Optional)'}
           </label>
           <input type="text" id="modal-user-sheet-id"
                  value="${userToEdit?.sheetId || ''}"
-                 placeholder="${isKm ? 'បិទភ្ជាប់ Sheet ID ឬ URL (ទុកទទេដើម្បីបង្កើតស្វ័យប្រវត្តិ)' : 'Paste Sheet ID or full URL (leave blank to auto-create)'}"
+                 placeholder="${isKm ? 'ទុកទទេ ដើម្បីបង្កើត workspace ដោយស្វ័យប្រវត្តិ' : 'Leave blank to create an isolated workspace automatically'}"
                  class="w-full h-10 px-3 py-2 rounded-md border border-input bg-background text-sm text-foreground font-mono focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring box-border shadow-xs" />
           <p class="text-[11px] text-muted-foreground mt-1">
             ${isKm
-              ? 'ឯកសារត្រូវតែ Share ជា Editor ជាមួយ Service Account។ Tab ទាំងអស់នឹងត្រូវបានបង្កើតដោយស្វ័យប្រវត្តិ។'
-              : 'Share the Google Sheet with your Service Account email as Editor. All tabs & headers will be initialized automatically.'}
+              ? 'ទុកទទេដើម្បីបង្កើត workspace Supabase ដោយស្វ័យប្រវត្តិ។'
+              : 'New accounts receive an isolated Supabase workspace automatically.'}
           </p>
         </div>
 
@@ -1264,9 +1264,9 @@ export const UsersPage = {
           });
 
           if (createdRes?.warning) {
-            toast.warning(createdRes.warning, isKm ? 'ដំណឹង Google Sheet' : 'Google Sheet Notice', 10000);
+            toast.warning(createdRes.warning, isKm ? 'ដំណឹង workspace' : 'workspace Notice', 10000);
           } else {
-            toast.success(isKm ? 'បានបង្កើតគណនី និងកំណត់ Google Sheet ដោយជោគជ័យ!' : 'Account created and Google Sheet initialized!');
+            toast.success(isKm ? 'បានបង្កើតគណនី និងកំណត់ workspace ដោយជោគជ័យ!' : 'Account created and workspace initialized!');
           }
         }
 
@@ -1300,8 +1300,8 @@ export const UsersPage = {
 
     const modalTitle = isKm ? 'លុបគណនី និងទិន្នន័យទាំងអស់?' : 'Permanently Delete Account & Data?';
     const warningText = isKm
-      ? `សកម្មភាពនេះនឹងលុបគណនី <span class="font-bold text-foreground">@${user.username}</span> (${user.displayName || user.username}) ហើយបើជ្រើសរើស នឹងលុប Google Sheets Workspace របស់គណនីនេះក្នុង Google Drive ផងដែរ។`
-      : `This action will permanently delete user account <span class="font-bold text-foreground">@${user.username}</span> (${user.displayName || user.username}) and, if selected, its Google Sheets workspace in Drive.`;
+      ? `សកម្មភាពនេះនឹងលុបគណនី <span class="font-bold text-foreground">@${user.username}</span> (${user.displayName || user.username}) ហើយបើជ្រើសរើស នឹងលុប Supabase workspace របស់គណនីនេះក្នុង Supabase ផងដែរ។`
+      : `This action will permanently delete user account <span class="font-bold text-foreground">@${user.username}</span> (${user.displayName || user.username}) and, if selected, its Supabase workspace in Drive.`;
 
     const contentHtml = `
       <div id="delete-modal-main-content" class="space-y-4">
@@ -1329,7 +1329,7 @@ export const UsersPage = {
             <span class="font-semibold ${user.role === 'DIRECTOR' ? 'text-purple-600 dark:text-purple-400' : 'text-blue-600 dark:text-blue-400'}">${user.role}</span>
           </div>
           <div class="flex items-center justify-between text-muted-foreground">
-            <span>${isKm ? 'Google Sheets Workspace' : 'Google Sheets Workspace'}:</span>
+            <span>${isKm ? 'Supabase workspace' : 'Supabase workspace'}:</span>
             <span class="font-mono text-foreground">SchoolWorkspace_${user.username}</span>
           </div>
         </div>
@@ -1339,7 +1339,7 @@ export const UsersPage = {
                  class="mt-0.5 w-4 h-4 rounded text-destructive border-input focus:ring-destructive cursor-pointer" />
           <div class="text-xs">
             <span class="font-semibold text-foreground">
-              ${isKm ? 'លុបឯកសារក្នុង Google Drive ផងដែរ (Delete Google Sheets workspace in Google Drive)' : 'Delete Google Sheets workspace in Google Drive'}
+              ${isKm ? 'លុបឯកសារក្នុង Supabase ផងដែរ (Delete Supabase workspace in Supabase)' : 'Delete Supabase workspace in Supabase'}
             </span>
             <p class="text-muted-foreground mt-0.5 font-mono text-[11px]">
               SchoolWorkspace_${user.username}
@@ -1402,7 +1402,7 @@ export const UsersPage = {
       const onProgress = (step) => {
         if (progressText) {
           if (step === 'deletingDrive') {
-            progressText.textContent = isKm ? 'កំពុងលុបឯកសារពី Google Drive...' : 'Deleting Google Sheets workspace from Drive...';
+            progressText.textContent = isKm ? 'កំពុងលុបឯកសារពី Supabase...' : 'Deleting Supabase workspace from Drive...';
           } else if (step === 'deletingAccount') {
             progressText.textContent = isKm ? 'កំពុងលុបគណនី...' : 'Deleting account record...';
           }
@@ -1421,20 +1421,20 @@ export const UsersPage = {
         if (result.driveDeleted) {
           toast.success(
             isKm
-              ? `គណនី @${user.username} និង Google Sheets Workspace ត្រូវបានលុបដោយជោគជ័យ។`
-              : `User account @${user.username} and its Google Sheets workspace were deleted successfully.`
+              ? `គណនី @${user.username} និង Supabase workspace ត្រូវបានលុបដោយជោគជ័យ។`
+              : `User account @${user.username} and its Supabase workspace were deleted successfully.`
           );
         } else if (result.workspaceRetained) {
           toast.success(
             isKm
-              ? `គណនី @${user.username} ត្រូវបានលុប ហើយ Workspace នៅតែរក្សាទុកក្នុង Google Drive។`
-              : `User account @${user.username} was deleted; its Google Sheets workspace was kept in Drive.`
+              ? `គណនី @${user.username} ត្រូវបានលុប ហើយ Workspace នៅតែរក្សាទុកក្នុង Supabase។`
+              : `User account @${user.username} was deleted; its Supabase workspace was kept in Drive.`
           );
         } else {
           toast.success(
             isKm
               ? `គណនី @${user.username} ត្រូវបានលុបដោយជោគជ័យ។`
-              : `User account @${user.username} was deleted. No workspace spreadsheet was assigned.`
+              : `User account @${user.username} was deleted. No workspace was assigned.`
           );
         }
 
@@ -1447,8 +1447,8 @@ export const UsersPage = {
           Modal.confirm({
             title: isKm ? 'គ្មានការតភ្ជាប់អ៊ីនធឺណិត' : 'No Internet Connection',
             message: isKm 
-              ? 'មិនមានអ៊ីនធឺណិតដើម្បីលុបឯកសារក្នុង Google Drive ទេ។ តើអ្នកចង់បន្តលុបទិន្នន័យក្នុងម៉ាស៊ីនដែរឬទេ?'
-              : 'Device is offline. Unable to reach Google Drive. Delete the account only and keep its Google Sheets workspace?',
+              ? 'មិនមានអ៊ីនធឺណិតដើម្បីលុបឯកសារក្នុង Supabase ទេ។ តើអ្នកចង់បន្តលុបទិន្នន័យក្នុងម៉ាស៊ីនដែរឬទេ?'
+              : 'Device is offline. Unable to reach Supabase. Delete the account only and keep its workspace data?',
             destructive: true,
             confirmText: isKm ? 'លុបតែទិន្នន័យក្នុងម៉ាស៊ីន' : 'Delete Account Only (Keep Workspace)',
             cancelText: isKm ? 'បោះបង់' : 'Cancel',
@@ -1457,12 +1457,12 @@ export const UsersPage = {
             }
           });
         } else {
-          // Google Drive deletion failure fallback prompt
+          // Supabase deletion failure fallback prompt
           Modal.confirm({
-            title: isKm ? 'ការលុបឯកសារ Drive មិនជោគជ័យ' : 'Google Drive Deletion Failed',
+            title: isKm ? 'ការលុបឯកសារ Drive មិនជោគជ័យ' : 'Supabase Deletion Failed',
             message: isKm
-              ? `មិនអាចលុបឯកសារនៅលើ Google Drive បានទេ (${err.message})។ តើអ្នកចង់លុបតែគណនី ហើយរក្សាទុក Workspace ក្នុង Google Drive ដែរឬទេ?`
-              : `Could not delete file from Google Drive (${err.message}). Delete the account only and keep its Google Sheets workspace anyway?`,
+              ? `មិនអាចលុបឯកសារនៅលើ Supabase បានទេ (${err.message})។ តើអ្នកចង់លុបតែគណនី ហើយរក្សាទុក Workspace ក្នុង Supabase ដែរឬទេ?`
+              : `Could not delete file from Supabase (${err.message}). Delete the account only and keep its Supabase workspace anyway?`,
             destructive: true,
             confirmText: isKm ? 'លុបតែគណនី (រក្សាទុក Workspace)' : 'Delete Account Only (Keep Workspace)',
             cancelText: isKm ? 'បោះបង់' : 'Cancel',
@@ -1512,7 +1512,7 @@ export const UsersPage = {
 
           <div class="p-2.5 rounded-lg bg-background/80 border border-border text-[11px] text-muted-foreground flex items-center gap-2">
             <span class="text-amber-500 font-bold shrink-0">ℹ️</span>
-            <span>${isKm ? 'បន្ទាប់ពី Reset ក្នុងប្រព័ន្ធនឹងមានតែ ៤ គណនីលំនាំដើមគត់ ទាំងក្នុងម៉ាស៊ីន និង Google Drive (SchoolSystem_AdminData)។' : 'After reset, exactly 4 default accounts will exist locally and in Google Drive.'}</span>
+            <span>${isKm ? 'បន្ទាប់ពី Reset ក្នុងប្រព័ន្ធនឹងមានតែ ៤ គណនីលំនាំដើមគត់ ទាំងក្នុងម៉ាស៊ីន និង Supabase (SchoolSystem_AdminData)។' : 'After reset, exactly 4 default accounts will exist locally and in Supabase.'}</span>
           </div>
 
           <div class="flex justify-end pt-1">
@@ -1539,8 +1539,8 @@ export const UsersPage = {
 
           <p class="text-muted-foreground leading-relaxed">
             ${isKm
-              ? '⚠️ <strong>ការសម្អាតកម្រិតតឹងរ៉ឹង៖</strong> លុបចោលគណនីបង្កើតដោយខ្លួនឯងទាំងអស់ លុបឯកសារ Workspace ទាំងអស់ក្នុង Google Drive (<code>SchoolWorkspace_*</code>) និងលុបទិន្នន័យទាំងអស់ក្នុងម៉ាស៊ីន។ រក្សាទុកតែ ៤ គណនីកំណត់ក្នុងកូដ (admin, director1, teacher1, king) ដែលគ្មានទិន្នន័យ។'
-              : '⚠️ <strong>Strict Factory Reset:</strong> Erases all custom user accounts, deletes all workspace files (<code>SchoolWorkspace_*</code>) from Google Drive, and wipes local database records. Retains ONLY the 4 default accounts set in code with empty data.'}
+              ? '⚠️ <strong>ការសម្អាតកម្រិតតឹងរ៉ឹង៖</strong> លុបចោលគណនីបង្កើតដោយខ្លួនឯងទាំងអស់ លុបឯកសារ Workspace ទាំងអស់ក្នុង Supabase (<code>SchoolWorkspace_*</code>) និងលុបទិន្នន័យទាំងអស់ក្នុងម៉ាស៊ីន។ រក្សាទុកតែ ៤ គណនីកំណត់ក្នុងកូដ (admin, director1, teacher1, king) ដែលគ្មានទិន្នន័យ។'
+              : '⚠️ <strong>Strict Factory Reset:</strong> Erases all custom user accounts, deletes all workspace files (<code>SchoolWorkspace_*</code>) from Supabase, and wipes local database records. Retains ONLY the 4 default accounts set in code with empty data.'}
           </p>
           
           <div class="space-y-2 pt-2 border-t border-destructive/20">
@@ -1600,7 +1600,7 @@ export const UsersPage = {
             0
           );
           try {
-            toast.info(isKm ? 'គណនីត្រូវបានគ្រប់គ្រងដោយផ្ទាល់នៅលើ Google Sheet' : 'User accounts are managed directly in Google Sheets.');
+            toast.info(isKm ? 'គណនីត្រូវបានគ្រប់គ្រងដោយផ្ទាល់នៅលើ workspace' : 'User accounts are managed in Supabase.');
             await this.reload();
           } catch (err) {
             toast.error(err.message);
@@ -1635,7 +1635,7 @@ export const UsersPage = {
         0
       );
       try {
-        toast.info(isKm ? 'សូមប្រើស្គ្រីប init-sheets ដើម្បីកំណត់ Google Sheet ឡើងវិញ' : 'Use the init-sheets script to reset the Google Sheet.');
+        toast.info(isKm ? 'សូមប្រើស្គ្រីប init-sheets ដើម្បីកំណត់ workspace ឡើងវិញ' : 'Use the init-sheets script to reset the workspace.');
         await this.reload();
       } catch (err) {
         toast.error(err.message);
