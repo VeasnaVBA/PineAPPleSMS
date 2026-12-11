@@ -1,465 +1,171 @@
 /**
- * Reusable Google Sheets & Drive Data Layer (googleapis + Service Account)
- * - Uses env vars: GOOGLE_CLIENT_EMAIL, GOOGLE_PRIVATE_KEY, SHEET_ID
- * - Supports per-user spreadsheetId for isolated user databases
- * - Performs one bulk read per request
- * - Generates crypto.randomUUID() for new records
- * - Finds rows by id for update and delete
+ * Supabase Postgres data layer.
+ * Keeps the existing resource API contract; workspace_id isolates each user's records.
  */
 const crypto = require('crypto');
-const { google } = require('googleapis');
-
-let cachedAuth = null;
-let cachedSheetsClient = null;
-let cachedDriveClient = null;
-
-function getRequiredEnv(name) {
-  const val = process.env[name];
-  if (!val || !String(val).trim()) {
-    throw new Error(`Missing required environment variable: ${name}`);
-  }
-  return String(val);
-}
-
-function getGoogleAuth() {
-  if (cachedAuth) return cachedAuth;
-  const clientEmail = getRequiredEnv('GOOGLE_CLIENT_EMAIL').trim();
-  const privateKey = getRequiredEnv('GOOGLE_PRIVATE_KEY').replace(/\\n/g, '\n');
-
-  cachedAuth = new google.auth.JWT({
-    email: clientEmail,
-    key: privateKey,
-    scopes: [
-      'https://www.googleapis.com/auth/spreadsheets',
-      'https://www.googleapis.com/auth/drive'
-    ]
-  });
-  return cachedAuth;
-}
-
-function getSheetsClient() {
-  if (cachedSheetsClient) return cachedSheetsClient;
-  cachedSheetsClient = google.sheets({ version: 'v4', auth: getGoogleAuth() });
-  return cachedSheetsClient;
-}
-
-function getDriveClient() {
-  if (cachedDriveClient) return cachedDriveClient;
-  cachedDriveClient = google.drive({ version: 'v3', auth: getGoogleAuth() });
-  return cachedDriveClient;
-}
+const { SYSTEM_WORKSPACE_ID, supabaseRequest, queryString } = require('./supabase');
 
 function getSheetId() {
-  return getRequiredEnv('SHEET_ID').trim();
+  return SYSTEM_WORKSPACE_ID;
 }
 
 function resolveSpreadsheetId(overrideId) {
-  if (overrideId && String(overrideId).trim()) {
-    return String(overrideId).trim();
-  }
-  return getSheetId();
+  return overrideId && String(overrideId).trim()
+    ? String(overrideId).trim()
+    : SYSTEM_WORKSPACE_ID;
 }
 
-function columnIndexToLetter(index) {
-  let num = index + 1;
-  let letter = '';
-  while (num > 0) {
-    const rem = (num - 1) % 26;
-    letter = String.fromCharCode(65 + rem) + letter;
-    num = Math.floor((num - 1) / 26);
-  }
-  return letter;
-}
-
-function serializeCell(val) {
-  if (val === undefined || val === null) return '';
-  if (typeof val === 'object') return JSON.stringify(val);
-  if (typeof val === 'boolean') return val ? 'true' : 'false';
-  return String(val);
-}
-
-function deserializeCell(raw, colName, config) {
-  if (raw === undefined || raw === null || raw === '') return '';
-  const str = String(raw);
-  if (config.booleanColumns && config.booleanColumns.includes(colName)) {
-    return str.toLowerCase() === 'true' || str === '1';
-  }
-  if (config.jsonColumns && config.jsonColumns.includes(colName)) {
-    if ((str.startsWith('{') && str.endsWith('}')) || (str.startsWith('[') && str.endsWith(']'))) {
-      try {
-        return JSON.parse(str);
-      } catch {
-        return str;
+async function readWorkspaceRows(config, workspaceId) {
+  const workspace = resolveSpreadsheetId(workspaceId);
+  const rows = [];
+  let offset = 0;
+  const pageSize = 500;
+  while (true) {
+    const query = queryString({
+      select: 'id,data',
+      workspace_id: 'eq.' + workspace,
+      resource: 'eq.' + config.name,
+      order: 'id.asc'
+    });
+    const page = await supabaseRequest('app_records?' + query, {
+      headers: {
+        Range: offset + '-' + (offset + pageSize - 1),
+        'Range-Unit': 'items'
       }
-    }
-  }
-  return str;
-}
-
-function rowToObject(headers, row, config) {
-  const obj = {};
-  for (let i = 0; i < headers.length; i++) {
-    const col = headers[i];
-    if (!col) continue;
-    obj[col] = deserializeCell(row[i], col, config);
-  }
-  return obj;
-}
-
-function objectToRow(headers, obj) {
-  return headers.map((col) => serializeCell(obj[col]));
-}
-
-async function syncMissingHeaders(sheets, targetId, config, headers) {
-  const existingSet = new Set(headers);
-  const missing = (config.columns || []).filter((col) => !existingSet.has(col));
-  if (missing.length === 0) return headers;
-
-  const nextHeaders = [...headers, ...missing];
-  await sheets.spreadsheets.values.update({
-    spreadsheetId: targetId,
-    range: `'${config.sheetTab}'!A1`,
-    valueInputOption: 'RAW',
-    requestBody: { values: [nextHeaders] }
-  });
-  return nextHeaders;
-}
-
-/**
- * Ensure all required tabs and header rows exist in a spreadsheet
- */
-async function ensureTabsAndHeaders(spreadsheetId, resourceConfigs) {
-  const sheets = getSheetsClient();
-  const targetId = resolveSpreadsheetId(spreadsheetId);
-
-  const meta = await sheets.spreadsheets.get({
-    spreadsheetId: targetId,
-    fields: 'sheets(properties(sheetId,title))'
-  });
-
-  const existingTitlesLower = new Set(
-    (meta.data.sheets || [])
-      .map((s) => (s.properties?.title ? s.properties.title.toLowerCase() : ''))
-      .filter(Boolean)
-  );
-
-  const addRequests = [];
-  for (const config of resourceConfigs) {
-    if (!existingTitlesLower.has(config.sheetTab.toLowerCase())) {
-      addRequests.push({
-        addSheet: { properties: { title: config.sheetTab } }
-      });
-    }
-  }
-
-  if (addRequests.length > 0) {
-    await sheets.spreadsheets.batchUpdate({
-      spreadsheetId: targetId,
-      requestBody: { requests: addRequests }
     });
+    const items = Array.isArray(page) ? page : [];
+    rows.push(...items);
+    if (items.length < pageSize) break;
+    offset += pageSize;
   }
-
-  for (const config of resourceConfigs) {
-    const headerRes = await sheets.spreadsheets.values.get({
-      spreadsheetId: targetId,
-      range: `'${config.sheetTab}'!1:1`
-    });
-    const firstRow = headerRes.data.values?.[0] || [];
-    if (firstRow.length === 0) {
-      await sheets.spreadsheets.values.update({
-        spreadsheetId: targetId,
-        range: `'${config.sheetTab}'!A1`,
-        valueInputOption: 'RAW',
-        requestBody: { values: [config.columns] }
-      });
-    }
-  }
+  return rows;
 }
 
-async function withQuotaRetry(fn, retries = 2) {
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    try {
-      return await fn();
-    } catch (err) {
-      const msg = String(err?.message || '');
-      const status = err?.code || err?.status || err?.response?.status;
-      const isQuota = status === 429 || msg.includes('Quota exceeded') || msg.includes('Rate Limit');
-      if (!isQuota || attempt === retries) throw err;
-      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
-    }
-  }
+async function listRecords(config, workspaceId = null) {
+  const rows = await readWorkspaceRows(config, workspaceId);
+  return rows.map((row) => row.data && typeof row.data === 'object' ? row.data : {});
 }
 
-/**
- * Bulk-read an entire tab in one Google Sheets API call.
- */
-async function readAllRows(config, spreadsheetId = null) {
-  const sheets = getSheetsClient();
-  const targetId = resolveSpreadsheetId(spreadsheetId);
-  const tabName = config.sheetTab;
-
-  let res;
-  try {
-    res = await withQuotaRetry(() =>
-      sheets.spreadsheets.values.get({
-        spreadsheetId: targetId,
-        range: `'${tabName}'!A1:ZZ`
-      })
-    );
-  } catch (err) {
-    const msg = String(err?.message || '');
-    if (msg.includes('Unable to parse range')) {
-      await ensureTabsAndHeaders(targetId, [config]);
-      res = await withQuotaRetry(() =>
-        sheets.spreadsheets.values.get({
-          spreadsheetId: targetId,
-          range: `'${tabName}'!A1:ZZ`
-        })
-      );
-    } else {
-      throw err;
-    }
-  }
-
-  const values = res.data.values || [];
-  const headers = values.length > 0 && values[0].length > 0 ? values[0] : config.columns;
-  const dataRows = values.length > 1 ? values.slice(1) : [];
-
-  const items = [];
-  for (let i = 0; i < dataRows.length; i++) {
-    const row = dataRows[i];
-    if (!row || row.every((cell) => cell === '' || cell === undefined || cell === null)) continue;
-    const obj = rowToObject(headers, row, config);
-    if (!obj.id) continue;
-    items.push({ rowNumber: i + 2, data: obj });
-  }
-
-  return { headers, items };
+async function batchListRecords(configs, workspaceId = null) {
+  const entries = await Promise.all(configs.map(async (config) => [
+    config.name,
+    await listRecords(config, workspaceId)
+  ]));
+  return Object.fromEntries(entries);
 }
 
-async function listRecords(config, spreadsheetId = null) {
-  const { items } = await readAllRows(config, spreadsheetId);
-  return items.map((entry) => entry.data);
+async function readOne(config, id, workspaceId) {
+  const query = queryString({
+    select: 'id,data',
+    workspace_id: 'eq.' + resolveSpreadsheetId(workspaceId),
+    resource: 'eq.' + config.name,
+    id: 'eq.' + String(id),
+    limit: '1'
+  });
+  const rows = await supabaseRequest('app_records?' + query);
+  return Array.isArray(rows) && rows[0] ? rows[0].data : null;
 }
 
-/**
- * Batch-read multiple tabs in ONE Google Sheets API call (values.batchGet)
- */
-async function batchListRecords(configs, spreadsheetId = null) {
-  const sheets = getSheetsClient();
-  const targetId = resolveSpreadsheetId(spreadsheetId);
-  const ranges = configs.map((c) => `'${c.sheetTab}'!A1:ZZ`);
-
-  const res = await withQuotaRetry(() =>
-    sheets.spreadsheets.values.batchGet({
-      spreadsheetId: targetId,
-      ranges
-    })
-  );
-
-  const valueRanges = res.data.valueRanges || [];
-  const result = {};
-
-  for (let idx = 0; idx < configs.length; idx++) {
-    const config = configs[idx];
-    const values = valueRanges[idx]?.values || [];
-    const headers = values.length > 0 && values[0].length > 0 ? values[0] : config.columns;
-    const dataRows = values.length > 1 ? values.slice(1) : [];
-
-    const list = [];
-    for (let i = 0; i < dataRows.length; i++) {
-      const row = dataRows[i];
-      if (!row || row.every((cell) => cell === '' || cell === undefined || cell === null)) continue;
-      const obj = rowToObject(headers, row, config);
-      if (!obj.id) continue;
-      list.push(obj);
-    }
-    result[config.name] = list;
-  }
-
-  return result;
-}
-
-async function createRecord(config, payload, spreadsheetId = null) {
-  const sheets = getSheetsClient();
-  const targetId = resolveSpreadsheetId(spreadsheetId);
-  const { headers: rawHeaders } = await readAllRows(config, targetId);
-  const headers = await syncMissingHeaders(sheets, targetId, config, rawHeaders);
-
+function makeRecord(payload, existing = null) {
   const now = new Date().toISOString();
-  const record = {
-    ...payload,
-    id: payload.id ? String(payload.id) : crypto.randomUUID(),
-    createdAt: payload.createdAt || now,
+  return {
+    ...(existing || {}),
+    ...(payload || {}),
+    id: String((payload && payload.id) || (existing && existing.id) || crypto.randomUUID()),
+    createdAt: (existing && existing.createdAt) || (payload && payload.createdAt) || now,
     updatedAt: now
   };
+}
 
-  const row = objectToRow(headers, record);
-  const endCol = columnIndexToLetter(Math.max(headers.length - 1, 0));
-
-  await sheets.spreadsheets.values.append({
-    spreadsheetId: targetId,
-    range: `'${config.sheetTab}'!A:${endCol}`,
-    valueInputOption: 'RAW',
-    insertDataOption: 'INSERT_ROWS',
-    requestBody: { values: [row] }
+async function upsertRows(config, records, workspaceId) {
+  if (!records.length) return [];
+  const workspace = resolveSpreadsheetId(workspaceId);
+  const rows = records.map((record) => ({
+    workspace_id: workspace,
+    resource: config.name,
+    id: String(record.id),
+    data: record
+  }));
+  const query = queryString({ on_conflict: 'workspace_id,resource,id' });
+  const result = await supabaseRequest('app_records?' + query, {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+    body: JSON.stringify(rows)
   });
+  return Array.isArray(result) ? result.map((row) => row.data) : records;
+}
 
+async function createRecord(config, payload, workspaceId = null) {
+  const record = makeRecord(payload);
+  await upsertRows(config, [record], workspaceId);
   return record;
 }
 
-async function updateRecord(config, id, payload, spreadsheetId = null) {
-  const sheets = getSheetsClient();
-  const targetId = resolveSpreadsheetId(spreadsheetId);
-  const { headers: rawHeaders, items } = await readAllRows(config, targetId);
-  const headers = await syncMissingHeaders(sheets, targetId, config, rawHeaders);
+async function updateRecord(config, id, payload, workspaceId = null) {
+  const existing = await readOne(config, id, workspaceId);
+  if (!existing) return null;
+  const record = makeRecord({ ...(payload || {}), id: existing.id }, existing);
+  await upsertRows(config, [record], workspaceId);
+  return record;
+}
 
-  const target = items.find((entry) => String(entry.data.id) === String(id));
-  if (!target) {
-    return null;
-  }
+async function deleteRecord(config, id, workspaceId = null) {
+  const query = queryString({
+    workspace_id: 'eq.' + resolveSpreadsheetId(workspaceId),
+    resource: 'eq.' + config.name,
+    id: 'eq.' + String(id)
+  });
+  const deleted = await supabaseRequest('app_records?' + query, {
+    method: 'DELETE',
+    headers: { Prefer: 'return=representation' }
+  });
+  return Array.isArray(deleted) ? deleted.length > 0 : false;
+}
 
+async function batchUpsertRecords(config, records, workspaceId = null) {
+  const existing = await listRecords(config, workspaceId);
+  const existingById = new Map(existing.map((record) => [String(record.id), record]));
   const now = new Date().toISOString();
-  const updated = {
-    ...target.data,
-    ...payload,
-    id: target.data.id,
-    createdAt: target.data.createdAt || now,
-    updatedAt: now
-  };
-
-  const row = objectToRow(headers, updated);
-  const endCol = columnIndexToLetter(Math.max(headers.length - 1, 0));
-
-  await sheets.spreadsheets.values.update({
-    spreadsheetId: targetId,
-    range: `'${config.sheetTab}'!A${target.rowNumber}:${endCol}${target.rowNumber}`,
-    valueInputOption: 'RAW',
-    requestBody: { values: [row] }
+  const prepared = records.map((item) => {
+    const prior = item && item.id ? existingById.get(String(item.id)) : null;
+    return {
+      ...(prior || {}),
+      ...(item || {}),
+      id: String((item && item.id) || crypto.randomUUID()),
+      createdAt: (prior && prior.createdAt) || (item && item.createdAt) || now,
+      updatedAt: now
+    };
   });
-
-  return updated;
+  const saved = [];
+  for (let i = 0; i < prepared.length; i += 200) {
+    saved.push(...await upsertRows(config, prepared.slice(i, i + 200), workspaceId));
+  }
+  return saved;
 }
 
-async function getSheetNumericId(sheets, spreadsheetId, tabName) {
-  const meta = await sheets.spreadsheets.get({
-    spreadsheetId,
-    fields: 'sheets(properties(sheetId,title))'
-  });
-  const targetLower = String(tabName || '').trim().toLowerCase();
-  const sheetList = meta.data.sheets || [];
-  const sheet =
-    sheetList.find((s) => s.properties && s.properties.title === tabName) ||
-    sheetList.find((s) => s.properties && String(s.properties.title || '').trim().toLowerCase() === targetLower);
-  if (!sheet) {
-    throw new Error(`Sheet tab "${tabName}" does not exist.`);
-  }
-  return sheet.properties.sheetId;
-}
-
-async function deleteRecord(config, id, spreadsheetId = null) {
-  const sheets = getSheetsClient();
-  const targetId = resolveSpreadsheetId(spreadsheetId);
-  const { items } = await readAllRows(config, targetId);
-
-  const targets = items.filter((entry) => String(entry.data.id) === String(id));
-  if (targets.length === 0) {
-    return false;
-  }
-
-  // Delete from bottom to top so earlier row indices do not shift
-  targets.sort((a, b) => b.rowNumber - a.rowNumber);
-
-  const sheetNumericId = await getSheetNumericId(sheets, targetId, config.sheetTab);
-  await sheets.spreadsheets.batchUpdate({
-    spreadsheetId: targetId,
-    requestBody: {
-      requests: targets.map((target) => ({
-        deleteDimension: {
-          range: {
-            sheetId: sheetNumericId,
-            dimension: 'ROWS',
-            startIndex: target.rowNumber - 1,
-            endIndex: target.rowNumber
-          }
-        }
-      }))
-    }
-  });
-
+async function deleteWorkspaceRecords(workspaceId) {
+  const workspace = resolveSpreadsheetId(workspaceId);
+  const recordsQuery = queryString({ workspace_id: 'eq.' + workspace });
+  await supabaseRequest('app_records?' + recordsQuery, { method: 'DELETE' });
+  const migrationsQuery = queryString({ workspace_id: 'eq.' + workspace });
+  await supabaseRequest('app_migrations?' + migrationsQuery, { method: 'DELETE' });
   return true;
 }
 
-async function batchUpsertRecords(config, records, spreadsheetId = null) {
-  const sheets = getSheetsClient();
-  const targetId = resolveSpreadsheetId(spreadsheetId);
-  const { headers: rawHeaders, items } = await readAllRows(config, targetId);
-  const headers = await syncMissingHeaders(sheets, targetId, config, rawHeaders);
+// Retained as harmless compatibility for callers that previously initialized Sheets tabs.
+async function ensureTabsAndHeaders() {
+  return true;
+}
 
-  const existingById = new Map();
-  for (const entry of items) {
-    existingById.set(String(entry.data.id), entry);
-  }
-
-  const now = new Date().toISOString();
-  const endCol = columnIndexToLetter(Math.max(headers.length - 1, 0));
-  const updateData = [];
-  const appendRows = [];
-  const results = [];
-
-  for (const item of records) {
-    const existing = item.id ? existingById.get(String(item.id)) : null;
-    if (existing) {
-      const updated = {
-        ...existing.data,
-        ...item,
-        id: existing.data.id,
-        createdAt: existing.data.createdAt || now,
-        updatedAt: now
-      };
-      updateData.push({
-        range: `'${config.sheetTab}'!A${existing.rowNumber}:${endCol}${existing.rowNumber}`,
-        values: [objectToRow(headers, updated)]
-      });
-      results.push(updated);
-    } else {
-      const created = {
-        ...item,
-        id: item.id ? String(item.id) : crypto.randomUUID(),
-        createdAt: item.createdAt || now,
-        updatedAt: now
-      };
-      appendRows.push(objectToRow(headers, created));
-      results.push(created);
-    }
-  }
-
-  if (updateData.length > 0) {
-    await sheets.spreadsheets.values.batchUpdate({
-      spreadsheetId: targetId,
-      requestBody: {
-        valueInputOption: 'RAW',
-        data: updateData
-      }
-    });
-  }
-
-  if (appendRows.length > 0) {
-    await sheets.spreadsheets.values.append({
-      spreadsheetId: targetId,
-      range: `'${config.sheetTab}'!A:${endCol}`,
-      valueInputOption: 'RAW',
-      insertDataOption: 'INSERT_ROWS',
-      requestBody: { values: appendRows }
-    });
-  }
-
-  return results;
+async function readAllRows(config, workspaceId = null) {
+  const rows = await listRecords(config, workspaceId);
+  return {
+    headers: config.columns || [],
+    items: rows.map((data, index) => ({ rowNumber: index + 2, data }))
+  };
 }
 
 module.exports = {
-  getSheetsClient,
-  getDriveClient,
   getSheetId,
   resolveSpreadsheetId,
   ensureTabsAndHeaders,
@@ -469,5 +175,6 @@ module.exports = {
   createRecord,
   updateRecord,
   deleteRecord,
-  batchUpsertRecords
+  batchUpsertRecords,
+  deleteWorkspaceRecords
 };
