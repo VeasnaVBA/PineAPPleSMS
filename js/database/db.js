@@ -41,9 +41,18 @@ function getKeyField(storeName) {
 function normalizeRecordForStore(storeName, item) {
   if (!item || typeof item !== 'object') return item;
   if (storeName === 'report_settings') {
+    const reportKey = item.reportKey || item.key || item.id || 'default';
+    const { id, createdAt, updatedAt, reportKey: _rk, settings: existingSettings, ...rest } = item;
+    const packedSettings = {
+      ...(existingSettings && typeof existingSettings === 'object' ? existingSettings : {}),
+      ...rest
+    };
     return {
-      ...item,
-      reportKey: item.reportKey || item.id || 'default'
+      ...(id ? { id } : {}),
+      ...(createdAt ? { createdAt } : {}),
+      ...(updatedAt ? { updatedAt } : {}),
+      reportKey,
+      settings: packedSettings
     };
   }
   return item;
@@ -62,7 +71,23 @@ class RemoteStoreAdapter {
     const res = getResourceForStore(storeName);
     const list = await res.list();
     if (storeName === 'report_settings') {
-      return list.map((r) => ({ ...r, id: r.reportKey || r.id }));
+      return list.map((r) => {
+        let unpacked = {};
+        if (r.settings && typeof r.settings === 'object') {
+          unpacked = r.settings;
+        } else if (typeof r.settings === 'string' && r.settings.trim()) {
+          try {
+            const parsed = JSON.parse(r.settings);
+            if (parsed && typeof parsed === 'object') unpacked = parsed;
+          } catch (_) {}
+        }
+        return {
+          ...unpacked,
+          ...r,
+          id: r.id || r.reportKey,
+          reportKey: r.reportKey || r.id
+        };
+      });
     }
     return list;
   }

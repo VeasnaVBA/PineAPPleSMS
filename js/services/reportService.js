@@ -284,10 +284,13 @@ export const ReportService = {
    */
   async saveReportSettings(reportKey, settings) {
     if (!reportKey) throw new Error('reportKey is required');
+    const pad = settings.padding || settings.margins || { top: 15, bottom: 15, left: 15, right: 15 };
     const data = {
       id: reportKey,
-      padding: settings.padding || settings.margins || { top: 15, bottom: 15, left: 15, right: 15 },
-      margins: settings.padding || settings.margins || { top: 15, bottom: 15, left: 15, right: 15 },
+      reportKey,
+      paperSize: settings.paperSize ? String(settings.paperSize).toUpperCase() : 'A4',
+      padding: pad,
+      margins: pad,
       orientation: settings.orientation || 'portrait',
       zoom: Number(settings.zoom) || 100,
       defaultFontFamily: settings.defaultFontFamily || 'Kantumruy Pro',
@@ -296,13 +299,14 @@ export const ReportService = {
       customOverridesHtml: settings.savedHtmlContent || settings.customOverridesHtml || '',
       savedImages: Array.isArray(settings.savedImages) ? settings.savedImages : [],
       savedTextBoxes: Array.isArray(settings.savedTextBoxes) ? settings.savedTextBoxes : [],
+      currentRowPadding: settings.currentRowPadding ?? null,
+      savedColumnWidths: settings.savedColumnWidths && typeof settings.savedColumnWidths === 'object' ? settings.savedColumnWidths : {},
+      currentColumnWidth: settings.currentColumnWidth ?? 'auto',
+      savedHeaderBgColor: settings.savedHeaderBgColor || null,
+      customFilterValues: settings.customFilterValues && typeof settings.customFilterValues === 'object' ? settings.customFilterValues : {},
       updatedAt: new Date().toISOString()
     };
-    try {
-      await db.put('report_settings', data);
-    } catch (err) {
-      console.warn(`Database put error for report_settings ${reportKey}:`, err);
-    }
+    await db.put('report_settings', data);
     return data;
   },
 

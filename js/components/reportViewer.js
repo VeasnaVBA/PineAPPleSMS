@@ -123,8 +123,8 @@ export class ReportViewer {
           this.settings.padding = { ...this.settings.padding, ...savedPadding };
           this.settings.margins = { ...this.settings.margins, ...savedPadding };
         }
-        if (saved.paperSize && !this.options.alwaysFresh) this.settings.paperSize = String(saved.paperSize).toUpperCase();
-        if (saved.orientation && !this.options.alwaysFresh && !this.options.forceOrientation) {
+        if (saved.paperSize) this.settings.paperSize = String(saved.paperSize).toUpperCase();
+        if (saved.orientation && !this.options.forceOrientation) {
           this.settings.orientation = saved.orientation;
         }
         if (this.options.forceOrientation) {
@@ -3852,6 +3852,7 @@ export class ReportViewer {
         savedTextBoxes,
         currentRowPadding: this.currentRowPadding,
         savedColumnWidths: this.savedColumnWidths,
+        currentColumnWidth: this.currentColumnWidth,
         savedHeaderBgColor: this.savedHeaderBgColor,
         customFilterValues: this.customFilterValues,
         updatedAt: new Date().toISOString()
