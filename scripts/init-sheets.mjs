@@ -3,7 +3,7 @@
  *
  * Usage:
  *   Set env vars GOOGLE_CLIENT_EMAIL, GOOGLE_PRIVATE_KEY, SHEET_ID (or put them in .env)
- *   Optional: ADMIN_USERNAME (default: admin), ADMIN_PASSWORD (default: admin123)
+ *   Optional: ADMIN_USERNAME (default: admin); required: ADMIN_PASSWORD (12+ characters)
  *   Run: node scripts/init-sheets.mjs
  */
 import fs from 'node:fs';
@@ -100,7 +100,13 @@ async function main() {
 
   if (existingUsers.length === 0) {
     const adminUsername = String(process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase();
-    const adminPassword = String(process.env.ADMIN_PASSWORD || 'admin123');
+    const adminPassword = String(process.env.ADMIN_PASSWORD || '');
+    if (adminUsername.length < 3 || !/^[a-z0-9_.-]+$/.test(adminUsername)) {
+      throw new Error('ADMIN_USERNAME must be at least 3 characters and use only letters, numbers, periods, underscores, or hyphens.');
+    }
+    if (adminPassword.trim().length < 12) {
+      throw new Error('Set ADMIN_PASSWORD to a unique password with at least 12 characters before initializing a new Users sheet.');
+    }
     const passwordHash = await bcrypt.hash(adminPassword, 10);
     const now = new Date().toISOString();
 
