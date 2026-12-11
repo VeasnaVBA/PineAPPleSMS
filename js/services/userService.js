@@ -102,14 +102,15 @@ export const UserService = {
 
     const updates = { id: user.id };
     if (displayName) updates.displayName = displayName.trim();
-    if (role && ['ADMIN', 'DIRECTOR', 'TEACHER', 'OFFICER'].includes(role)) {
-      if (user.role === 'ADMIN' && role !== 'ADMIN') {
+    const cleanRole = String(role || '').trim().toUpperCase();
+    if (role && ['ADMIN', 'DIRECTOR', 'TEACHER', 'OFFICER'].includes(cleanRole)) {
+      if (String(user.role || '').trim().toUpperCase() === 'ADMIN' && cleanRole !== 'ADMIN') {
         const activeAdmins = await this.countActiveAdmins();
         if (activeAdmins <= 1) {
           throw new Error('Cannot change the role of the last active Admin account.');
         }
       }
-      updates.role = role;
+      updates.role = cleanRole;
     }
 
     const effectiveRole = updates.role || user.role;
@@ -142,7 +143,7 @@ export const UserService = {
     if (!user) throw new Error('User not found.');
 
     const newStatus = String(user.status || 'ACTIVE').trim().toUpperCase() === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
-    if (newStatus === 'DISABLED' && user.role === 'ADMIN') {
+    if (newStatus === 'DISABLED' && String(user.role || '').trim().toUpperCase() === 'ADMIN') {
       const activeAdmins = await this.countActiveAdmins();
       if (activeAdmins <= 1) {
         throw new Error('Cannot disable the last active Admin account.');
@@ -157,7 +158,7 @@ export const UserService = {
     const user = await this._getRawById(id);
     if (!user) throw new Error('User not found.');
 
-    if (user.role === 'ADMIN') {
+    if (String(user.role || '').trim().toUpperCase() === 'ADMIN') {
       const activeAdmins = await this.countActiveAdmins();
       if (activeAdmins <= 1) {
         throw new Error('Cannot delete the last active Admin account.');
