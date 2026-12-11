@@ -94,6 +94,7 @@ export const UserService = {
     if (!res.ok) {
       throw new Error(json?.error || `Failed to create user (${res.status})`);
     }
+    clearResourceMemoryCache('/api/users');
     return json;
   },
 
