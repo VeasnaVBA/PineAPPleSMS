@@ -1,6 +1,11 @@
 const bcrypt = require('bcryptjs');
 const { getResourceConfig } = require('./_lib/resources');
-const { listRecords, updateRecord } = require('./_lib/sheets');
+const {
+  listRecords,
+  updateRecord,
+  batchUpsertRecords
+} = require('./_lib/sheets');
+const { listRecords: listLegacyRecords } = require('./_lib/legacy-sheets');
 const { signToken, setAuthCookie, sendJson, readJsonBody } = require('./_lib/auth');
 
 function sanitizeUser(user) {
@@ -24,7 +29,18 @@ module.exports = async function handler(req, res) {
     }
 
     const usersConfig = getResourceConfig('users');
-    const users = await listRecords(usersConfig);
+    let users = await listRecords(usersConfig);
+
+    // First login on a new Supabase project imports the central account list
+    // from Google Sheets. The migration page then copies the remaining resources.
+    if (users.length === 0) {
+      const legacyUsers = await listLegacyRecords(usersConfig);
+      if (legacyUsers.length > 0) {
+        await batchUpsertRecords(usersConfig, legacyUsers);
+        users = await listRecords(usersConfig);
+      }
+    }
+
     const user = users.find((u) => String(u.username || '').trim().toLowerCase() === username);
 
     if (!user) {
@@ -40,7 +56,7 @@ module.exports = async function handler(req, res) {
     const hasBcryptHash = /^\$2[aby]\$\d{2}\$/.test(hash);
     const isMatch = hasBcryptHash
       ? await bcrypt.compare(password, hash)
-      : Boolean(hash) && password === hash; // Upgrade legacy plaintext records on successful login.
+      : Boolean(hash) && password === hash;
 
     if (!isMatch) {
       return sendJson(res, 401, { error: 'Invalid username or password.' });
