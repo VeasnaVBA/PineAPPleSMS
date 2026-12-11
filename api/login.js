@@ -5,7 +5,8 @@ const {
   updateRecord,
   batchUpsertRecords
 } = require('./_lib/sheets');
-const { listRecords: listLegacyRecords } = require('./_lib/legacy-sheets');
+const { listRecords: listLegacyRecords, getSheetId: getLegacyMasterSheetId } = require('./_lib/legacy-sheets');
+const { extractSheetId } = require('./_lib/drive');
 const { signToken, setAuthCookie, sendJson, readJsonBody } = require('./_lib/auth');
 
 function sanitizeUser(user) {
@@ -35,8 +36,15 @@ module.exports = async function handler(req, res) {
     // from Google Sheets. The migration page then copies the remaining resources.
     if (users.length === 0) {
       const legacyUsers = await listLegacyRecords(usersConfig);
-      if (legacyUsers.length > 0) {
-        await batchUpsertRecords(usersConfig, legacyUsers);
+      const masterSheetId = getLegacyMasterSheetId();
+      const safeLegacyUsers = legacyUsers.map((item) => {
+        const isNonAdmin = String(item.role || '').toUpperCase() !== 'ADMIN';
+        return isNonAdmin && extractSheetId(item.sheetId) === masterSheetId
+          ? { ...item, sheetId: '' }
+          : item;
+      });
+      if (safeLegacyUsers.length > 0) {
+        await batchUpsertRecords(usersConfig, safeLegacyUsers);
         users = await listRecords(usersConfig);
       }
     }
