@@ -3839,8 +3839,8 @@ export class ReportViewer {
       const savedTextBoxes = this.getFloatingTextBoxesSnapshot();
       this.savedTextBoxes = savedTextBoxes;
 
-      const currentHtml = this.getCurrentDocumentHtml();
-      this.savedHtmlContent = currentHtml;
+      const currentHtml = this.options.renderContent ? '' : this.getCurrentDocumentHtml();
+      this.savedHtmlContent = currentHtml || null;
 
       const payload = {
         ...this.settings,
@@ -3863,7 +3863,7 @@ export class ReportViewer {
       }
     } catch (err) {
       console.error('Failed to save report preset:', err);
-      toast.error('Failed to save preset');
+      toast.error(err?.message || 'Failed to save preset');
     }
   }
 

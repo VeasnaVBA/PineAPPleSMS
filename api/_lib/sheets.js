@@ -198,12 +198,28 @@ async function readAllRows(config, spreadsheetId = null) {
   const targetId = resolveSpreadsheetId(spreadsheetId);
   const tabName = config.sheetTab;
 
-  const res = await withQuotaRetry(() =>
-    sheets.spreadsheets.values.get({
-      spreadsheetId: targetId,
-      range: `'${tabName}'!A1:ZZ`
-    })
-  );
+  let res;
+  try {
+    res = await withQuotaRetry(() =>
+      sheets.spreadsheets.values.get({
+        spreadsheetId: targetId,
+        range: `'${tabName}'!A1:ZZ`
+      })
+    );
+  } catch (err) {
+    const msg = String(err?.message || '');
+    if (msg.includes('Unable to parse range')) {
+      await ensureTabsAndHeaders(targetId, [config]);
+      res = await withQuotaRetry(() =>
+        sheets.spreadsheets.values.get({
+          spreadsheetId: targetId,
+          range: `'${tabName}'!A1:ZZ`
+        })
+      );
+    } else {
+      throw err;
+    }
+  }
 
   const values = res.data.values || [];
   const headers = values.length > 0 && values[0].length > 0 ? values[0] : config.columns;

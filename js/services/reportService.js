@@ -295,8 +295,7 @@ export const ReportService = {
       zoom: Number(settings.zoom) || 100,
       defaultFontFamily: settings.defaultFontFamily || 'Kantumruy Pro',
       defaultFontSize: Number(settings.defaultFontSize) || 14,
-      savedHtmlContent: settings.savedHtmlContent || settings.customOverridesHtml || '',
-      customOverridesHtml: settings.savedHtmlContent || settings.customOverridesHtml || '',
+      savedHtmlContent: settings.savedHtmlContent || '',
       savedImages: Array.isArray(settings.savedImages) ? settings.savedImages : [],
       savedTextBoxes: Array.isArray(settings.savedTextBoxes) ? settings.savedTextBoxes : [],
       currentRowPadding: settings.currentRowPadding ?? null,
@@ -306,6 +305,9 @@ export const ReportService = {
       customFilterValues: settings.customFilterValues && typeof settings.customFilterValues === 'object' ? settings.customFilterValues : {},
       updatedAt: new Date().toISOString()
     };
+    if (data.savedHtmlContent && JSON.stringify(data).length > 45000) {
+      data.savedHtmlContent = '';
+    }
     await db.put('report_settings', data);
     return data;
   },
