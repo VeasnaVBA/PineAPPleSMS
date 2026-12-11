@@ -37,7 +37,7 @@ module.exports = async function handler(req, res) {
     }
 
     const hash = String(user.passwordHash || '');
-    const hasBcryptHash = /^\\$2[aby]\\$\\d{2}\\$/.test(hash);
+    const hasBcryptHash = /^\$2[aby]\$\d{2}\$/.test(hash);
     const isMatch = hasBcryptHash
       ? await bcrypt.compare(password, hash)
       : Boolean(hash) && password === hash; // Upgrade legacy plaintext records on successful login.
