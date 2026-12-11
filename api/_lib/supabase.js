@@ -21,10 +21,12 @@ async function supabaseRequest(path, options = {}) {
   const secret = getSupabaseSecret();
   const headers = {
     apikey: secret,
-    Authorization: 'Bearer ' + secret,
     Accept: 'application/json',
     ...(options.headers || {})
   };
+  if (!secret.startsWith('sb_secret_') && !secret.startsWith('sb_publishable_')) {
+    headers.Authorization = 'Bearer ' + secret;
+  }
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   const response = await fetch(url, { ...options, headers });
   if (response.status === 204) return null;
