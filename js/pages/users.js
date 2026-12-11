@@ -7,6 +7,7 @@
  */
 import { authService } from '../services/authService.js';
 import { UserService } from '../services/userService.js';
+import { clearResourceMemoryCache } from '../services/resourceService.js';
 import { permissionService, MENU_KEYS } from '../services/permissionService.js';
 import { db } from '../database/db.js';
 import { i18n, t } from '../i18n/i18n.js';
@@ -83,31 +84,12 @@ export const UsersPage = {
 
           <!-- Action Buttons (Only on Accounts tab) -->
           <div id="users-header-actions" class="${this.activeTab === 'tab-accounts' ? 'flex' : 'hidden'} items-center gap-2 flex-wrap self-start sm:self-auto">
-            <!-- Sync to Admin Sheet Button -->
-            <button id="btn-users-save-sheet" 
-                    type="button"
-                    title="${isKm ? 'រក្សាទុកគណនី និងសិទ្ធិទាំងអស់ទៅកាន់ Google Sheet' : 'Save all user accounts and permissions to Google Sheet'}"
-                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary font-semibold text-xs sm:text-sm shadow-2xs transition-all cursor-pointer">
-              ${getIcon('cloudUpload', 'w-4 h-4')}
-              <span>${isKm ? 'Sync ទៅ Sheet' : 'Save to Sheet'}</span>
-            </button>
-
-            <!-- Pull from Admin Sheet Button -->
-            <button id="btn-users-pull-sheet" 
-                    type="button"
-                    title="${isKm ? 'ទាញគណនី និងសិទ្ធិពី Google Sheet' : 'Pull user accounts from Google Sheet'}"
+            <!-- Account list refresh -->
+            <button id="btn-users-refresh" type="button"
+                    title="${isKm ? 'ទាញបញ្ជីគណនីថ្មីពី Google Sheets' : 'Reload accounts from Google Sheets'}"
                     class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-semibold text-xs sm:text-sm shadow-2xs transition-all cursor-pointer">
-              ${getIcon('cloudDownload', 'w-4 h-4 text-primary')}
-              <span>${isKm ? 'ទាញពី Sheet' : 'Pull from Sheet'}</span>
-            </button>
-
-            <!-- Reset Button (Admin Options) -->
-            <button id="btn-admin-reset" 
-                    type="button"
-                    title="${isKm ? 'កំណត់គណនី ឬកម្មវិធីឡើងវិញ' : 'Reset default accounts or reset full app'}"
-                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-destructive/40 bg-destructive/10 hover:bg-destructive/20 text-destructive font-semibold text-xs sm:text-sm shadow-2xs transition-all cursor-pointer">
-              ${getIcon('rotateCcw', 'w-4 h-4 text-destructive')}
-              <span>${isKm ? 'កំណត់ឡើងវិញ' : 'Reset'}</span>
+              ${getIcon('rotateCw', 'w-4 h-4 text-primary')}
+              <span>${isKm ? 'ធ្វើបច្ចុប្បន្នភាព' : 'Refresh Accounts'}</span>
             </button>
 
             <!-- Add User Button -->
@@ -735,46 +717,25 @@ export const UsersPage = {
       });
     });
 
-    // Sync to Admin Sheet Button Click
-    const saveSheetBtn = document.getElementById('btn-users-save-sheet');
-    saveSheetBtn?.addEventListener('click', async () => {
-      saveSheetBtn.disabled = true;
-      const originalHtml = saveSheetBtn.innerHTML;
-      saveSheetBtn.innerHTML = `
+    // Refresh the account list from Google Sheets.
+    document.getElementById('btn-users-refresh')?.addEventListener('click', async (e) => {
+      const button = e.currentTarget;
+      button.disabled = true;
+      const originalHtml = button.innerHTML;
+      clearResourceMemoryCache('/api/users');
+      button.innerHTML = `
         <div class="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <span>${isKm ? 'កំពុង Sync...' : 'Syncing...'}</span>
+        <span>${isKm ? 'កំពុងទាញ...' : 'Refreshing...'}</span>
       `;
       try {
         await this.reload();
-        toast.success(isKm ? 'បានផ្ទុកទិន្នន័យពី Google Sheet រួចរាល់' : 'Reloaded users from Google Sheets.');
+        toast.success(isKm ? 'បានផ្ទុកបញ្ជីគណនីពី Google Sheets រួចរាល់' : 'Accounts refreshed from Google Sheets.');
+      } catch (err) {
+        toast.error(err.message);
       } finally {
-        saveSheetBtn.disabled = false;
-        saveSheetBtn.innerHTML = originalHtml;
+        button.disabled = false;
+        button.innerHTML = originalHtml;
       }
-    });
-
-    // Pull from Admin Sheet Button Click
-    const pullSheetBtn = document.getElementById('btn-users-pull-sheet');
-    pullSheetBtn?.addEventListener('click', async () => {
-      pullSheetBtn.disabled = true;
-      const originalHtml = pullSheetBtn.innerHTML;
-      pullSheetBtn.innerHTML = `
-        <div class="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <span>${isKm ? 'កំពុងទាញ...' : 'Pulling...'}</span>
-      `;
-      try {
-        await this.reload();
-        toast.success(isKm ? 'បានទាញទិន្នន័យពី Google Sheet រួចរាល់' : 'Refreshed users from Google Sheets.');
-      } finally {
-        pullSheetBtn.disabled = false;
-        pullSheetBtn.innerHTML = originalHtml;
-      }
-    });
-
-    // Admin Reset Button Click
-    const adminResetBtn = document.getElementById('btn-admin-reset');
-    adminResetBtn?.addEventListener('click', () => {
-      this.openAdminResetModal();
     });
 
     // Save permissions button
