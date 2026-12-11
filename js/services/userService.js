@@ -4,6 +4,7 @@
  */
 import { globalDb, db } from '../database/db.js';
 import { authService } from './authService.js';
+import { clearResourceMemoryCache } from './resourceService.js';
 import { i18n } from '../i18n/i18n.js';
 
 export const UserService = {
@@ -191,6 +192,7 @@ export const UserService = {
       throw new Error(payload?.error || `Failed to delete account (${response.status}).`);
     }
     if (!payload.deleted) throw new Error('The user account was not deleted.');
+    clearResourceMemoryCache('/api/users');
 
     try {
       await authService.clearAllCaches();
