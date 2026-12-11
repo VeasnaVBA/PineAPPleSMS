@@ -270,10 +270,14 @@ module.exports = async function handler(req, res) {
         }
 
         const deleteWorkspace = String(extractQueryParam(req, 'deleteWorkspace') || '').toLowerCase() === 'true';
-        if (deleteWorkspace && targetUser.sheetId) {
-          workspaceDeleted = await deleteUserWorkspaceSheet(targetUser.sheetId);
+        const assignedSheetId = extractSheetId(targetUser.sheetId);
+        if (deleteWorkspace && assignedSheetId && assignedSheetId === getSheetId()) {
+          return sendJson(res, 409, { error: 'This account points to the shared master spreadsheet. Reassign its workspace before deleting Drive data.' });
+        }
+        if (deleteWorkspace && assignedSheetId) {
+          workspaceDeleted = await deleteUserWorkspaceSheet(assignedSheetId);
         } else {
-          workspaceRetained = Boolean(targetUser.sheetId);
+          workspaceRetained = Boolean(assignedSheetId);
         }
       }
 
