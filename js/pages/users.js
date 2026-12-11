@@ -1339,7 +1339,7 @@ export const UsersPage = {
     const modalTitle = isKm ? 'លុបគណនី និងទិន្នន័យទាំងអស់?' : 'Permanently Delete Account & Data?';
     const warningText = isKm
       ? `សកម្មភាពនេះនឹងលុបគណនី <span class="font-bold text-foreground">@${user.username}</span> (${user.displayName || user.username}), ទិន្នន័យទាំងអស់ក្នុងម៉ាស៊ីន (Local DB) និងឯកសារ Google Sheet នៅក្នុង Google Drive ជាអចិន្ត្រៃយ៍។`
-      : `This action will permanently delete user account <span class="font-bold text-foreground">@${user.username}</span> (${user.displayName || user.username}), all local database storage (Local DB), and the corresponding Google Sheet file in Google Drive.`;
+      : `This action will permanently delete user account <span class="font-bold text-foreground">@${user.username}</span> (${user.displayName || user.username}) and, if selected, its Google Sheets workspace in Drive.`;
 
     const contentHtml = `
       <div id="delete-modal-main-content" class="space-y-4">
@@ -1440,9 +1440,9 @@ export const UsersPage = {
       const onProgress = (step) => {
         if (progressText) {
           if (step === 'deletingDrive') {
-            progressText.textContent = isKm ? 'កំពុងលុបឯកសារពី Google Drive...' : 'Deleting file from Google Drive...';
-          } else if (step === 'deletingLocal') {
-            progressText.textContent = isKm ? 'កំពុងលុបទិន្នន័យក្នុងម៉ាស៊ីន...' : 'Deleting local database...';
+            progressText.textContent = isKm ? 'កំពុងលុបឯកសារពី Google Drive...' : 'Deleting Google Sheets workspace from Drive...';
+          } else if (step === 'deletingAccount') {
+            progressText.textContent = isKm ? 'កំពុងលុបគណនី...' : 'Deleting account record...';
           }
         }
       };
@@ -1460,13 +1460,13 @@ export const UsersPage = {
           toast.success(
             isKm 
               ? `គណនី @${user.username} និងទិន្នន័យទាំងអស់ (Local & Drive) ត្រូវបានលុបដោយជោគជ័យ។`
-              : `User account @${user.username} and all data (Local & Drive) deleted successfully.`
+              : `User account @${user.username} and its Google Sheets workspace were deleted successfully.`
           );
         } else {
           toast.success(
             isKm 
               ? `គណនី @${user.username} និងទិន្នន័យក្នុងម៉ាស៊ីនត្រូវបានលុបដោយជោគជ័យ។`
-              : `User account @${user.username} and local data deleted successfully.`
+              : `User account @${user.username} was deleted; its Google Sheets workspace was kept in Drive.`
           );
         }
 
@@ -1480,9 +1480,9 @@ export const UsersPage = {
             title: isKm ? 'គ្មានការតភ្ជាប់អ៊ីនធឺណិត' : 'No Internet Connection',
             message: isKm 
               ? 'មិនមានអ៊ីនធឺណិតដើម្បីលុបឯកសារក្នុង Google Drive ទេ។ តើអ្នកចង់បន្តលុបទិន្នន័យក្នុងម៉ាស៊ីនដែរឬទេ?'
-              : 'Device is offline. Unable to reach Google Drive. Proceed with local deletion only?',
+              : 'Device is offline. Unable to reach Google Drive. Delete the account only and keep its Google Sheets workspace?',
             destructive: true,
-            confirmText: isKm ? 'លុបតែទិន្នន័យក្នុងម៉ាស៊ីន' : 'Delete Local Data Only',
+            confirmText: isKm ? 'លុបតែទិន្នន័យក្នុងម៉ាស៊ីន' : 'Delete Account Only (Keep Workspace)',
             cancelText: isKm ? 'បោះបង់' : 'Cancel',
             onConfirm: async () => {
               await executeDeletion(false, true);
@@ -1494,7 +1494,7 @@ export const UsersPage = {
             title: isKm ? 'ការលុបឯកសារ Drive មិនជោគជ័យ' : 'Google Drive Deletion Failed',
             message: isKm
               ? `មិនអាចលុបឯកសារនៅលើ Google Drive បានទេ (${err.message})។ តើអ្នកចង់បន្តលុបគណនី និងទិន្នន័យក្នុងម៉ាស៊ីនដែរឬទេ?`
-              : `Could not delete file from Google Drive (${err.message}). Proceed with local account and data deletion anyway?`,
+              : `Could not delete file from Google Drive (${err.message}). Delete the account only and keep its Google Sheets workspace anyway?`,
             destructive: true,
             confirmText: isKm ? 'លុបតែទិន្នន័យក្នុងម៉ាស៊ីន' : 'Delete Local Data Only',
             cancelText: isKm ? 'បោះបង់' : 'Cancel',
