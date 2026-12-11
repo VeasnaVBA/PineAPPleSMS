@@ -38,8 +38,9 @@ module.exports = async function handler(req, res) {
       const legacyUsers = await listLegacyRecords(usersConfig);
       const masterSheetId = getLegacyMasterSheetId();
       const safeLegacyUsers = legacyUsers.map((item) => {
-        const isNonAdmin = String(item.role || '').toUpperCase() !== 'ADMIN';
-        return isNonAdmin && extractSheetId(item.sheetId) === masterSheetId
+        // The Supabase system workspace replaces the old shared master sheet.
+        // Keep user-specific workspace IDs, but never leave the old master ID here.
+        return extractSheetId(item.sheetId) === masterSheetId
           ? { ...item, sheetId: '' }
           : item;
       });
