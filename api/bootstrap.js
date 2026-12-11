@@ -4,6 +4,7 @@
  */
 const { getResourceConfig } = require('./_lib/resources');
 const { batchListRecords, getSheetId } = require('./_lib/sheets');
+const { extractSheetId } = require('./_lib/drive');
 const { getAuthenticatedUser, sendJson } = require('./_lib/auth');
 
 const BOOTSTRAP_RESOURCES = [
@@ -30,8 +31,10 @@ module.exports = async function handler(req, res) {
     }
 
     const userRole = String(auth.role || '').toUpperCase();
-    const targetSheetId = String(auth.sheetId || '').trim() ||
-      (userRole === 'ADMIN' ? getSheetId() : '');
+    const assignedSheetId = extractSheetId(auth.sheetId);
+    const targetSheetId = userRole === 'ADMIN'
+      ? (assignedSheetId || getSheetId())
+      : (assignedSheetId && assignedSheetId !== getSheetId() ? assignedSheetId : '');
     if (!targetSheetId) {
       return sendJson(res, 403, { error: 'This account has no assigned Google Sheets workspace. Ask an administrator to configure it.' });
     }
