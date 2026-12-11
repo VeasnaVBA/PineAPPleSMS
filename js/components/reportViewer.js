@@ -14,6 +14,7 @@
 import { getIcon } from './icons.js';
 import { reportService } from '../services/reportService.js';
 import { ENGLISH_FONTS, KHMER_FONTS } from '../services/fontService.js';
+import { withSaveButton } from '../services/resourceService.js';
 import { toast } from './toast.js';
 import { t, i18n } from '../i18n/i18n.js';
 
@@ -1120,6 +1121,21 @@ export class ReportViewer {
       sheet.style.overflow = 'hidden';
     });
 
+    // Apply saved/custom default font family & size if changed from report defaults
+    const contentContainers = this.scalerElement.querySelectorAll('.rv-paper-content');
+    const hasCustomFont = this.settings.defaultFontFamily && this.settings.defaultFontFamily !== this.options.defaultFontFamily;
+    const hasCustomSize = this.settings.defaultFontSize && Number(this.settings.defaultFontSize) !== Number(this.options.defaultFontSize);
+    if (hasCustomFont || hasCustomSize) {
+      contentContainers.forEach(el => {
+        if (hasCustomFont) {
+          el.style.fontFamily = this.settings.defaultFontFamily;
+        }
+        if (hasCustomSize) {
+          el.style.fontSize = `${this.settings.defaultFontSize}px`;
+        }
+      });
+    }
+
     // Zoom applies ONLY to CSS transform scale on scaler container
     this.scalerElement.style.transform = `scale(${zoom / 100})`;
     this.scalerElement.style.transformOrigin = 'top center';
@@ -1142,6 +1158,17 @@ export class ReportViewer {
     // Zoom displays
     const zoomLabel = this.overlay.querySelector('#rv-zoom-label');
     if (zoomLabel) zoomLabel.textContent = `${zoom}%`;
+
+    // Font family & size displays
+    const fontSelect = this.overlay.querySelector('#rv-font-family');
+    if (fontSelect && this.settings.defaultFontFamily) {
+      const hasOption = Array.from(fontSelect.options).some(o => o.value === this.settings.defaultFontFamily);
+      if (hasOption) fontSelect.value = this.settings.defaultFontFamily;
+    }
+    const fontSizeInput = this.overlay.querySelector('#rv-tb-font-size-input');
+    if (fontSizeInput && this.settings.defaultFontSize) {
+      fontSizeInput.value = this.settings.defaultFontSize;
+    }
 
     // Orientation buttons
     const btnPortrait = this.overlay.querySelector('#rv-btn-orient-portrait');
@@ -4204,6 +4231,12 @@ export class ReportViewer {
 
     // 4. Font Family (Applies STRICTLY to highlighted text & keeps selection visible)
     const fontSelect = this.overlay.querySelector('#rv-font-family');
+    const hasActiveSelection = () => {
+      const sel = window.getSelection();
+      const hasRange = (this.currentRange && !this.currentRange.collapsed) || (sel && sel.rangeCount > 0 && !sel.getRangeAt(0).collapsed && this.paperElement?.contains(sel.anchorNode));
+      return Boolean(hasRange || this.currentTableCell || this.currentTableRow);
+    };
+
     const applyFontFamily = (val) => {
       if (!val) return;
       const fontObj = KHMER_FONTS[val] || ENGLISH_FONTS[val] || Object.values(KHMER_FONTS).find(f => f.name === val) || Object.values(ENGLISH_FONTS).find(f => f.name === val);
@@ -4218,6 +4251,12 @@ export class ReportViewer {
         stylesToApply['font-variant-ligatures'] = 'normal';
         stylesToApply['text-rendering'] = 'optimizeLegibility';
       }
+      if (!hasActiveSelection()) {
+        this.settings.defaultFontFamily = val;
+        this.applyPageSetup();
+        this.autoSaveIfEnabled();
+        return;
+      }
       this.applyInlineStyleToSelection(stylesToApply);
     };
 
@@ -4230,12 +4269,18 @@ export class ReportViewer {
 
     // 5. Font Size Steppers & Direct Input
     const setFontSizeDirect = (pt) => {
-      const num = Math.max(6, Math.min(72, parseInt(pt, 10) || 10));
+      const num = Math.max(6, Math.min(72, parseFloat(pt) || 10));
       this.currentHighlightPt = num;
       const input = this.overlay.querySelector('#rv-tb-font-size-input');
       if (input) input.value = num;
       const valElem = this.overlay.querySelector('#rv-tb-font-size-val');
       if (valElem) valElem.textContent = `${num}px`;
+      if (!hasActiveSelection()) {
+        this.settings.defaultFontSize = num;
+        this.applyPageSetup();
+        this.autoSaveIfEnabled();
+        return;
+      }
       this.applyInlineStyleToSelection({ 'font-size': `${num}px` });
     };
 
@@ -4715,7 +4760,13 @@ export class ReportViewer {
     }, { passive: false });
 
     // Preset Actions
-    this.overlay.querySelector('#rv-btn-save-preset')?.addEventListener('click', () => this.savePreset(true));
+    const savePresetBtn = this.overlay.querySelector('#rv-btn-save-preset');
+    savePresetBtn?.addEventListener('click', () => {
+      const isKm = i18n.getLocale() === 'km';
+      withSaveButton(savePresetBtn, () => this.savePreset(true), {
+        savingText: isKm ? 'កំពុងរក្សាទុក...' : 'Saving...'
+      }).catch(() => {});
+    });
     this.overlay.querySelector('#rv-btn-reset-preset')?.addEventListener('click', () => this.resetPreset());
 
     // Export PDF action
