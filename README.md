@@ -54,7 +54,7 @@ npm install
 node scripts/init-sheets.mjs
 ```
 
-This creates the central tabs and seeds the first `ADMIN` user (`admin` / `admin123` by default).
+Before running the script, set `ADMIN_PASSWORD` in your local `.env` to a unique password of at least 12 characters. `ADMIN_USERNAME` is optional and defaults to `admin`. The script creates the central tabs and seeds the first `ADMIN` account with that password; it refuses to use a missing or weak password.
 
 ---
 
