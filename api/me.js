@@ -1,10 +1,8 @@
-const { getResourceConfig } = require('./_lib/resources');
-const { listRecords } = require('./_lib/sheets');
-const { verifyRequestAuth, sendJson } = require('./_lib/auth');
+const { getAuthenticatedUser, sendJson } = require('./_lib/auth');
 
 function sanitizeUser(user) {
   if (!user) return null;
-  const { passwordHash, password, ...safe } = user;
+  const { passwordHash, password, sessionVersion, ...safe } = user;
   return safe;
 }
 
@@ -13,25 +11,11 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 405, { error: 'Method not allowed' });
   }
 
-  const auth = verifyRequestAuth(req);
-  if (!auth) {
-    return sendJson(res, 401, { error: 'Unauthorized' });
-  }
-
   try {
-    const usersConfig = getResourceConfig('users');
-    const users = await listRecords(usersConfig);
-    const user = users.find((u) => String(u.id) === String(auth.id));
-
+    const user = await getAuthenticatedUser(req);
     if (!user) {
-      return sendJson(res, 401, { error: 'User account no longer exists.' });
+      return sendJson(res, 401, { error: 'Session expired or account disabled.' });
     }
-
-    const status = String(user.status || 'ACTIVE').trim().toUpperCase();
-    if (status === 'INACTIVE' || status === 'DISABLED' || status === 'SUSPENDED') {
-      return sendJson(res, 403, { error: 'Account disabled.' });
-    }
-
     return sendJson(res, 200, { user: sanitizeUser(user) });
   } catch (err) {
     console.error('Auth me error:', err);
