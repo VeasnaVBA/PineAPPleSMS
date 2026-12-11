@@ -330,7 +330,11 @@ async function getSheetNumericId(sheets, spreadsheetId, tabName) {
     spreadsheetId,
     fields: 'sheets(properties(sheetId,title))'
   });
-  const sheet = (meta.data.sheets || []).find((s) => s.properties && s.properties.title === tabName);
+  const targetLower = String(tabName || '').trim().toLowerCase();
+  const sheetList = meta.data.sheets || [];
+  const sheet =
+    sheetList.find((s) => s.properties && s.properties.title === tabName) ||
+    sheetList.find((s) => s.properties && String(s.properties.title || '').trim().toLowerCase() === targetLower);
   if (!sheet) {
     throw new Error(`Sheet tab "${tabName}" does not exist.`);
   }
