@@ -1338,7 +1338,7 @@ export const UsersPage = {
                  class="mt-0.5 w-4 h-4 rounded text-destructive border-input focus:ring-destructive cursor-pointer" />
           <div class="text-xs">
             <span class="font-semibold text-foreground">
-              ${isKm ? 'លុបឯកសារក្នុង Google Drive ផងដែរ (Delete Google Sheets workspace in Google Drive)' : 'Delete cloud backup file in Google Drive'}
+              ${isKm ? 'លុបឯកសារក្នុង Google Drive ផងដែរ (Delete Google Sheets workspace in Google Drive)' : 'Delete Google Sheets workspace in Google Drive'}
             </span>
             <p class="text-muted-foreground mt-0.5 font-mono text-[11px]">
               SchoolWorkspace_${user.username}
@@ -1419,15 +1419,21 @@ export const UsersPage = {
 
         if (result.driveDeleted) {
           toast.success(
-            isKm 
+            isKm
               ? `គណនី @${user.username} និង Google Sheets Workspace ត្រូវបានលុបដោយជោគជ័យ។`
               : `User account @${user.username} and its Google Sheets workspace were deleted successfully.`
           );
-        } else {
+        } else if (result.workspaceRetained) {
           toast.success(
-            isKm 
+            isKm
               ? `គណនី @${user.username} ត្រូវបានលុប ហើយ Workspace នៅតែរក្សាទុកក្នុង Google Drive។`
               : `User account @${user.username} was deleted; its Google Sheets workspace was kept in Drive.`
+          );
+        } else {
+          toast.success(
+            isKm
+              ? `គណនី @${user.username} ត្រូវបានលុបដោយជោគជ័យ។`
+              : `User account @${user.username} was deleted. No workspace spreadsheet was assigned.`
           );
         }
 
@@ -1454,7 +1460,7 @@ export const UsersPage = {
           Modal.confirm({
             title: isKm ? 'ការលុបឯកសារ Drive មិនជោគជ័យ' : 'Google Drive Deletion Failed',
             message: isKm
-              ? `មិនអាចលុបឯកសារនៅលើ Google Drive បានទេ (${err.message})។ តើអ្នកចង់បន្តលុបគណនី និងទិន្នន័យក្នុងម៉ាស៊ីនដែរឬទេ?`
+              ? `មិនអាចលុបឯកសារនៅលើ Google Drive បានទេ (${err.message})។ តើអ្នកចង់លុបតែគណនី ហើយរក្សាទុក Workspace ក្នុង Google Drive ដែរឬទេ?`
               : `Could not delete file from Google Drive (${err.message}). Delete the account only and keep its Google Sheets workspace anyway?`,
             destructive: true,
             confirmText: isKm ? 'លុបតែគណនី (រក្សាទុក Workspace)' : 'Delete Account Only (Keep Workspace)',
