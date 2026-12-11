@@ -565,7 +565,7 @@ export const UsersPage = {
 
     // Status filter
     if (this.statusFilter !== 'all') {
-      filtered = filtered.filter(u => u.status === this.statusFilter);
+      filtered = filtered.filter(u => String(u.status || 'ACTIVE').trim().toUpperCase() === this.statusFilter);
     }
 
     if (filtered.length === 0) {
@@ -593,7 +593,8 @@ export const UsersPage = {
         roleBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/10 text-blue-500 border border-blue-500/20">TEACHER</span>`;
       }
 
-      const statusBadge = u.status === 'ACTIVE'
+      const isActive = String(u.status || 'ACTIVE').trim().toUpperCase() === 'ACTIVE';
+      const statusBadge = isActive
         ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ${isKm ? 'សកម្ម' : 'Active'}
            </span>`
@@ -645,10 +646,10 @@ export const UsersPage = {
                   onClick: () => this.openUserModal(u)
                 },
                 {
-                  label: u.status === 'ACTIVE' 
+                  label: isActive 
                     ? (isKm ? 'ផ្អាកគណនី' : 'Disable') 
                     : (isKm ? 'បើកដំណើរការ' : 'Enable'),
-                  icon: u.status === 'ACTIVE' ? 'lock' : 'check',
+                  icon: isActive ? 'lock' : 'check',
                   onClick: async () => {
                     try {
                       const newStatus = await UserService.toggleStatus(u.id);
