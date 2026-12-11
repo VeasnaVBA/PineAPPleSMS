@@ -90,6 +90,7 @@ export class ReportViewer {
     this.savedHtmlContent = null;
     this.savedImages = [];
     this.savedTextBoxes = [];
+    this.savedInlineOverrides = [];
     this.overlay = null;
     this.paperElement = null;
     this.scalerElement = null;
@@ -142,6 +143,9 @@ export class ReportViewer {
         }
         if (Array.isArray(saved.savedTextBoxes)) {
           this.savedTextBoxes = saved.savedTextBoxes;
+        }
+        if (Array.isArray(saved.savedInlineOverrides)) {
+          this.savedInlineOverrides = saved.savedInlineOverrides;
         }
         // Restore row height and column widths
         if (saved.currentRowPadding != null) {
@@ -1793,6 +1797,7 @@ export class ReportViewer {
       this.applyPageSetup();
       // Re-apply persisted table row height & column widths across all sheets
       this.applySavedTableFormatting();
+      this.applySavedInlineOverrides();
       this.restoreSavedFloatingImages(forceFresh);
       this.restoreSavedFloatingTextBoxes(forceFresh);
       this.bindAllResizableImages();
@@ -1815,6 +1820,7 @@ export class ReportViewer {
       this.applyPageSetup();
       // Re-apply persisted table row height & column widths across all sheets
       this.applySavedTableFormatting();
+      this.applySavedInlineOverrides();
       this.restoreSavedFloatingImages(forceFresh);
       this.restoreSavedFloatingTextBoxes(forceFresh);
       this.bindAllResizableImages();
@@ -3105,6 +3111,7 @@ export class ReportViewer {
         Object.entries(styles).forEach(([prop, val]) => {
           el.style.setProperty(prop, val, 'important');
         });
+        this.markElementEdited(el);
         this.normalizeContentText(el);
         // Also apply to any inner spans, fonts, or children so nested elements inherit immediately
         el.querySelectorAll('.rv-highlight-span, font, span').forEach(childSpan => {
@@ -3183,6 +3190,7 @@ export class ReportViewer {
         Object.entries(styles).forEach(([prop, val]) => {
           cell.style.setProperty(prop, val, 'important');
         });
+        this.markElementEdited(cell);
         cell.querySelectorAll('.rv-highlight-span, font, span, div, p, b, strong, em, i, a').forEach(child => {
           Object.entries(styles).forEach(([prop, val]) => {
             child.style.setProperty(prop, val, 'important');
@@ -3228,6 +3236,7 @@ export class ReportViewer {
             Object.entries(styles).forEach(([prop, val]) => {
               cand.style.setProperty(prop, val, 'important');
             });
+            this.markElementEdited(cand);
             this.normalizeContentText(cand);
             cand.querySelectorAll('.rv-highlight-span, font, span').forEach(child => {
               Object.entries(styles).forEach(([prop, val]) => {
@@ -3262,6 +3271,7 @@ export class ReportViewer {
         if (!styles['line-height']) {
           existingSpan.style.setProperty('line-height', 'normal');
         }
+        this.markElementEdited(existingSpan);
         this.normalizeContentText(existingSpan);
       } else {
         // Table safeguard: ensure extracted slice cannot split table structures
@@ -3292,6 +3302,7 @@ export class ReportViewer {
           span.appendChild(fragment);
           this.normalizeContentText(span);
           range.insertNode(span);
+          this.markElementEdited(span);
 
           // Re-select newly wrapped span so highlight remains active
           const newRange = document.createRange();
@@ -3322,6 +3333,7 @@ export class ReportViewer {
         Object.entries(styles).forEach(([prop, val]) => {
           targetEl.style.setProperty(prop, val, 'important');
         });
+        this.markElementEdited(targetEl);
         if (!styles['line-height']) {
           targetEl.style.setProperty('line-height', 'normal');
         }
@@ -3848,7 +3860,115 @@ export class ReportViewer {
     this.restoreSelection();
     document.execCommand(command, false, null);
     this.captureSelection();
+    if (this.currentRange?.commonAncestorContainer) {
+      this.markElementEdited(this.currentRange.commonAncestorContainer);
+    }
     this.autoSaveIfEnabled();
+  }
+
+  markElementEdited(el) {
+    if (!el || !this.scalerElement) return;
+    const node = el.nodeType === Node.TEXT_NODE ? el.parentElement : el;
+    if (!node) return;
+    const contentRoot = node.closest('.rv-paper-content');
+    if (!contentRoot || node === contentRoot) return;
+    const target = (node.classList?.contains('rv-highlight-span') || node.classList?.contains('report-nudge-box'))
+      ? (node.parentElement && node.parentElement !== contentRoot ? node.parentElement : node)
+      : node;
+    target.setAttribute('data-rv-edited', '1');
+  }
+
+  getElementPathFromContent(el, contentRoot) {
+    const path = [];
+    let curr = el;
+    while (curr && curr !== contentRoot) {
+      const parent = curr.parentElement;
+      if (!parent) return null;
+      const idx = Array.prototype.indexOf.call(parent.children, curr);
+      if (idx < 0) return null;
+      path.unshift(idx);
+      curr = parent;
+    }
+    return curr === contentRoot ? path : null;
+  }
+
+  getInlineOverridesSnapshot() {
+    if (!this.scalerElement) return [];
+    const sheets = Array.from(this.scalerElement.querySelectorAll('.report-viewer-sheet'));
+    const overrides = [];
+
+    sheets.forEach((sheet, sheetIdx) => {
+      const contentRoot = sheet.querySelector('.rv-paper-content');
+      if (!contentRoot) return;
+
+      const editedEls = Array.from(contentRoot.querySelectorAll('[data-rv-edited="1"]'));
+      editedEls.forEach(el => {
+        if (el.parentElement?.closest('[data-rv-edited="1"]')) return;
+        const path = this.getElementPathFromContent(el, contentRoot);
+        if (!path) return;
+
+        const entry = {
+          sheetIdx,
+          path,
+          style: el.getAttribute('style') || ''
+        };
+
+        const spans = el.querySelectorAll('.rv-highlight-span');
+        if (spans.length === 1 && el.textContent.trim() === spans[0].textContent.trim()) {
+          entry.spanStyle = spans[0].getAttribute('style') || '';
+        } else if (
+          el.querySelector('.rv-highlight-span, .report-nudge-box, font, b, i') &&
+          !['TABLE', 'TBODY', 'THEAD', 'TR'].includes(el.tagName) &&
+          el.innerHTML.length < 4000
+        ) {
+          entry.html = el.innerHTML;
+        }
+
+        overrides.push(entry);
+      });
+    });
+
+    return overrides;
+  }
+
+  applySavedInlineOverrides() {
+    if (!this.scalerElement || !Array.isArray(this.savedInlineOverrides) || this.savedInlineOverrides.length === 0) return;
+    const sheets = Array.from(this.scalerElement.querySelectorAll('.report-viewer-sheet'));
+
+    this.savedInlineOverrides.forEach(item => {
+      if (!item || !Array.isArray(item.path)) return;
+      const sheet = sheets[item.sheetIdx || 0];
+      const contentRoot = sheet?.querySelector('.rv-paper-content');
+      if (!contentRoot) return;
+
+      let target = contentRoot;
+      for (const idx of item.path) {
+        if (!target || !target.children || !target.children[idx]) {
+          target = null;
+          break;
+        }
+        target = target.children[idx];
+      }
+      if (!target) return;
+
+      if (item.style) {
+        target.setAttribute('style', item.style);
+      }
+      if (item.spanStyle) {
+        item.spanStyle.split(';').forEach(decl => {
+          const colonIdx = decl.indexOf(':');
+          if (colonIdx <= 0) return;
+          const prop = decl.slice(0, colonIdx).trim();
+          const val = decl.slice(colonIdx + 1).replace(/!important\s*$/i, '').trim();
+          if (prop && val) {
+            target.style.setProperty(prop, val, 'important');
+          }
+        });
+      } else if (item.html) {
+        target.innerHTML = item.html;
+      }
+      target.setAttribute('data-rv-edited', '1');
+    });
   }
 
   /**
@@ -3866,6 +3986,9 @@ export class ReportViewer {
       const savedTextBoxes = this.getFloatingTextBoxesSnapshot();
       this.savedTextBoxes = savedTextBoxes;
 
+      const savedInlineOverrides = this.getInlineOverridesSnapshot();
+      this.savedInlineOverrides = savedInlineOverrides;
+
       const currentHtml = this.options.renderContent ? '' : this.getCurrentDocumentHtml();
       this.savedHtmlContent = currentHtml || null;
 
@@ -3877,6 +4000,7 @@ export class ReportViewer {
         savedHtmlContent: currentHtml,
         savedImages,
         savedTextBoxes,
+        savedInlineOverrides,
         currentRowPadding: this.currentRowPadding,
         savedColumnWidths: this.savedColumnWidths,
         currentColumnWidth: this.currentColumnWidth,
@@ -3919,6 +4043,7 @@ export class ReportViewer {
       this.savedHtmlContent = null;
       this.savedImages = [];
       this.savedTextBoxes = [];
+      this.savedInlineOverrides = [];
       this.currentRowPadding = 8;
       this.savedColumnWidths = {};
       this.savedHeaderBgColor = null;

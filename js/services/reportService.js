@@ -298,6 +298,7 @@ export const ReportService = {
       savedHtmlContent: settings.savedHtmlContent || '',
       savedImages: Array.isArray(settings.savedImages) ? settings.savedImages : [],
       savedTextBoxes: Array.isArray(settings.savedTextBoxes) ? settings.savedTextBoxes : [],
+      savedInlineOverrides: Array.isArray(settings.savedInlineOverrides) ? settings.savedInlineOverrides : [],
       currentRowPadding: settings.currentRowPadding ?? null,
       savedColumnWidths: settings.savedColumnWidths && typeof settings.savedColumnWidths === 'object' ? settings.savedColumnWidths : {},
       currentColumnWidth: settings.currentColumnWidth ?? 'auto',
