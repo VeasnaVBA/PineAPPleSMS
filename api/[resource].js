@@ -141,7 +141,7 @@ module.exports = async function handler(req, res) {
     const method = String(req.method || 'GET').toUpperCase();
     const targetSheetId = resolveTargetSpreadsheetId(config, auth, req);
     if (!targetSheetId) {
-      return sendJson(res, 403, { error: 'This account has no assigned Google Sheets workspace. Ask an administrator to configure it.' });
+      return sendJson(res, 403, { error: 'This account has no assigned database workspace. Ask an administrator to configure it.' });
     }
 
     if (method === 'GET') {
@@ -192,7 +192,7 @@ module.exports = async function handler(req, res) {
           return sendJson(res, 409, { error: 'Username already exists.' });
         }
         if (payload.role !== 'ADMIN' && extractSheetId(payload.sheetId) === getSheetId()) {
-          return sendJson(res, 400, { error: 'A non-admin account cannot use the shared master spreadsheet as its workspace.' });
+          return sendJson(res, 400, { error: 'A non-admin account cannot use the shared system workspace.' });
         }
 
         const provision = await provisionUserWorkspaceSheet({
@@ -279,7 +279,7 @@ module.exports = async function handler(req, res) {
         const deleteWorkspace = String(extractQueryParam(req, 'deleteWorkspace') || '').toLowerCase() === 'true';
         const assignedSheetId = extractSheetId(targetUser.sheetId);
         if (deleteWorkspace && assignedSheetId && assignedSheetId === getSheetId()) {
-          return sendJson(res, 409, { error: 'This account points to the shared master spreadsheet. Reassign its workspace before deleting Drive data.' });
+          return sendJson(res, 409, { error: 'This account points to the shared system workspace. Reassign its workspace before deleting it.' });
         }
         if (deleteWorkspace && assignedSheetId) {
           workspaceDeleted = await deleteUserWorkspaceSheet(assignedSheetId);
