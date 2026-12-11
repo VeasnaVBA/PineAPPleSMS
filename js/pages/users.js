@@ -1367,8 +1367,8 @@ export const UsersPage = {
             <span class="font-semibold ${user.role === 'DIRECTOR' ? 'text-purple-600 dark:text-purple-400' : 'text-blue-600 dark:text-blue-400'}">${user.role}</span>
           </div>
           <div class="flex items-center justify-between text-muted-foreground">
-            <span>${isKm ? 'ទិន្នន័យក្នុងម៉ាស៊ីន (Local DB)' : 'Local Database'}:</span>
-            <span class="font-mono text-foreground">SchoolWorkspace_${user.id}</span>
+            <span>${isKm ? 'Google Sheets Workspace' : 'Google Sheets Workspace'}:</span>
+            <span class="font-mono text-foreground">SchoolWorkspace_${user.username}</span>
           </div>
         </div>
 
@@ -1377,7 +1377,7 @@ export const UsersPage = {
                  class="mt-0.5 w-4 h-4 rounded text-destructive border-input focus:ring-destructive cursor-pointer" />
           <div class="text-xs">
             <span class="font-semibold text-foreground">
-              ${isKm ? 'លុបឯកសារក្នុង Google Drive ផងដែរ (Delete cloud backup file in Google Drive)' : 'Delete cloud backup file in Google Drive'}
+              ${isKm ? 'លុបឯកសារក្នុង Google Drive ផងដែរ (Delete Google Sheets workspace in Google Drive)' : 'Delete cloud backup file in Google Drive'}
             </span>
             <p class="text-muted-foreground mt-0.5 font-mono text-[11px]">
               SchoolWorkspace_${user.username}
