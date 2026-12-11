@@ -306,9 +306,6 @@ export const ReportService = {
       customFilterValues: settings.customFilterValues && typeof settings.customFilterValues === 'object' ? settings.customFilterValues : {},
       updatedAt: new Date().toISOString()
     };
-    if (data.savedHtmlContent && JSON.stringify(data).length > 45000) {
-      data.savedHtmlContent = '';
-    }
     await db.put('report_settings', data);
     return data;
   },
