@@ -1,65 +1,37 @@
-# PineAPPleSMS — Per-User Google Sheets + Vercel Serverless Setup
+# PineAPPleSMS — Supabase + Vercel
 
-All modules read and write directly to **Google Sheets** via Vercel Serverless API routes (`/api/*`). No `localStorage`, `sessionStorage`, or `IndexedDB` is used for app data.
+The Supabase branch stores application records in a managed Postgres database. Vercel server routes use a private Supabase secret key; the browser never receives that key. Each account's records are isolated by a workspace ID.
 
-- **Central Admin Sheet (`SHEET_ID`):** Stores `Users` (with each user's `sheetId`) and `ActivityLogs`.
-- **Per-User Database Sheets:** Each user account (`DIRECTOR`, `TEACHER`, `OFFICER`) stores their own `Schools`, `Teachers`, `Classes`, `Groups`, `Subjects`, `Students`, `RegistrationQueue`, `Attendance`, `Scores`, `AcademicYears`, `Settings`, `CardSettings`, and `ReportSettings` in their own Google Sheet (`sheetId`).
+## Move the existing Google Sheets data
 
----
+The migration copies the central Users and ActivityLogs records and each school workspace into Supabase. It does not edit or delete the original Sheets.
 
-## 1. Create a Google Cloud Service Account & Enable APIs
+1. In the Supabase project, open **SQL Editor**, create a query, paste the contents of [supabase/schema.sql](supabase/schema.sql), and run it once.
+2. In Vercel **Settings → Environment Variables**, add these for **Preview**:
+   - \`SUPABASE_URL\`: the Supabase project URL.
+   - \`SUPABASE_SECRET_KEY\`: the private key beginning \`sb_secret_\`. Keep it server-side and never use a \`VITE_\` prefix.
+3. Keep the existing \`GOOGLE_CLIENT_EMAIL\`, \`GOOGLE_PRIVATE_KEY\`, \`SHEET_ID\`, and \`AUTH_SECRET\` variables in Preview during the one-time copy. The Google variables are used only to read the old data for migration.
+4. Deploy the \`codex/migrate-to-supabase\` branch as a Vercel Preview and sign in with the existing administrator account.
+5. While signed in, open \`/api/migrate\` on that Preview URL and press **Start data migration**. The page copies each resource in small steps and can safely resume if interrupted.
+6. Check the app's accounts and school data in Preview. When satisfied, remove the Google variables from **Preview only**. Production remains on the existing deployment until its code is intentionally switched.
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/).
-2. Create or select a project.
-3. Go to **APIs & Services > Library** and enable:
-   - **Google Sheets API**
-   - **Google Drive API**
-4. Go to **APIs & Services > Credentials > Create Credentials > Service Account**.
-5. Open the Service Account > **Keys** > **Add Key > Create new key > JSON** and download it.
-6. Note from the JSON file:
-   - `client_email` → `GOOGLE_CLIENT_EMAIL`
-   - `private_key` → `GOOGLE_PRIVATE_KEY`
+Use the Preview app for testing. The migration reads from Google Sheets and writes to Supabase; it leaves the Google Sheets intact as a backup.
 
----
+## Vercel environment
 
-## 2. Set Up Google Drive (`veasnawbforwork@gmail.com`)
+The Supabase-backed Preview requires:
 
-1. Sign in to Google Drive with `veasnawbforwork@gmail.com`.
-2. Create your **Central Admin Sheet** (e.g. `SchoolSystem_AdminData`), copy its **Spreadsheet ID** from the URL (`https://docs.google.com/spreadsheets/d/<SHEET_ID>/edit`), and share it with `GOOGLE_CLIENT_EMAIL` as **Editor**.
-3. *(Optional)* Create a folder in Drive (e.g. `PineAPPleSMS Workspaces`), share it with `GOOGLE_CLIENT_EMAIL` as **Editor**, and copy its folder ID (`DRIVE_FOLDER_ID`).
+| Variable | Purpose |
+| --- | --- |
+| \`SUPABASE_URL\` | Supabase project URL |
+| \`SUPABASE_SECRET_KEY\` | Private Supabase secret API key (\`sb_secret_...\`) |
+| \`AUTH_SECRET\` | Signs the app's httpOnly login cookie |
+| \`GOOGLE_CLIENT_EMAIL\` | Temporary read access during the Sheets migration |
+| \`GOOGLE_PRIVATE_KEY\` | Temporary read access during the Sheets migration |
+| \`SHEET_ID\` | Temporary ID of the central Google Sheet during migration |
 
----
+Never add the Supabase secret key to client-side code, source control, or a \`VITE_\` environment variable. Do not send it in chat.
 
-## 3. Configure Environment Variables in Vercel
+## Local desktop mode
 
-In your Vercel project (**Settings > Environment Variables**), add:
-
-| Variable | Value |
-| :--- | :--- |
-| `GOOGLE_CLIENT_EMAIL` | Service account email (`...@...iam.gserviceaccount.com`) |
-| `GOOGLE_PRIVATE_KEY` | Full private key from JSON |
-| `SHEET_ID` | Central Admin Spreadsheet ID |
-| `AUTH_SECRET` | Long random secret string for signing JWT cookies |
-| `OWNER_GMAIL` | `veasnawbforwork@gmail.com` |
-| `DRIVE_FOLDER_ID` | *(Optional)* Drive folder ID for auto-created workspace sheets |
-
----
-
-## 4. Initialize Central Sheet & First Admin User
-
-Run once from your terminal (with `.env` or env vars set):
-
-```bash
-npm install
-node scripts/init-sheets.mjs
-```
-
-This creates the central tabs and seeds the first `ADMIN` user (`admin` / `admin123` by default).
-
----
-
-## 5. Giving Each User Account Their Own Database Sheet
-
-When you create a user in the **Users** page:
-- **Automatic (Shared Drive / Workspace):** Leave **User Database Google Sheet ID** blank; the backend attempts to create `SchoolWorkspace_<username>` in Drive, share it with `veasnawbforwork@gmail.com`, and initialize all 13 tabs.
-- **Personal Gmail (`veasnawbforwork@gmail.com`):** Because Google Service Accounts have 0 GB personal Drive quota on standard `@gmail.com` accounts, create a blank Google Sheet in `veasnawbforwork@gmail.com` (e.g. `SchoolWorkspace_director1`), share it with `GOOGLE_CLIENT_EMAIL` as **Editor**, and paste its Sheet URL or ID into the **User Database Google Sheet ID** field when creating/editing the user. All 13 tabs & headers will be initialized automatically!
+The Electron/local-first desktop setup remains separate from the Vercel-hosted Supabase API.

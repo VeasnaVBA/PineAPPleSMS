@@ -5,7 +5,6 @@
  */
 import { globalDb, db } from './db.js';
 import { DEFAULT_USERS } from '../config/defaultUsers.js';
-import { hashPassword } from '../services/authService.js';
 import { DEFAULT_SUBJECTS } from '../services/subjectService.js';
 
 export async function seedDefaultUsers() {
@@ -29,13 +28,10 @@ export async function seedDefaultUsers() {
         continue;
       }
 
-      // Hash default plaintext password
-      const passwordHash = await hashPassword(defUser.password);
-
       const userRecord = {
         id: defUser.id || ('usr_' + Date.now()),
         username: cleanUsername,
-        passwordHash,
+        password: defUser.password,
         displayName: defUser.displayName || cleanUsername,
         role: normalizedRole,
         status: (defUser.status || 'ACTIVE').trim().toUpperCase(),

@@ -1,6 +1,12 @@
 const bcrypt = require('bcryptjs');
 const { getResourceConfig } = require('./_lib/resources');
-const { listRecords, updateRecord } = require('./_lib/sheets');
+const {
+  listRecords,
+  updateRecord,
+  batchUpsertRecords
+} = require('./_lib/sheets');
+const { listRecords: listLegacyRecords, getSheetId: getLegacyMasterSheetId } = require('./_lib/legacy-sheets');
+const { extractSheetId } = require('./_lib/drive');
 const { signToken, setAuthCookie, sendJson, readJsonBody } = require('./_lib/auth');
 
 function sanitizeUser(user) {
@@ -24,7 +30,26 @@ module.exports = async function handler(req, res) {
     }
 
     const usersConfig = getResourceConfig('users');
-    const users = await listRecords(usersConfig);
+    let users = await listRecords(usersConfig);
+
+    // First login on a new Supabase project imports the central account list
+    // from Google Sheets. The migration page then copies the remaining resources.
+    if (users.length === 0) {
+      const legacyUsers = await listLegacyRecords(usersConfig);
+      const masterSheetId = getLegacyMasterSheetId();
+      const safeLegacyUsers = legacyUsers.map((item) => {
+        // The Supabase system workspace replaces the old shared master sheet.
+        // Keep user-specific workspace IDs, but never leave the old master ID here.
+        return extractSheetId(item.sheetId) === masterSheetId
+          ? { ...item, sheetId: '' }
+          : item;
+      });
+      if (safeLegacyUsers.length > 0) {
+        await batchUpsertRecords(usersConfig, safeLegacyUsers);
+        users = await listRecords(usersConfig);
+      }
+    }
+
     const user = users.find((u) => String(u.username || '').trim().toLowerCase() === username);
 
     if (!user) {
@@ -37,19 +62,28 @@ module.exports = async function handler(req, res) {
     }
 
     const hash = String(user.passwordHash || '');
-    const isMatch = hash.startsWith('$2')
+    const hasBcryptHash = /^\$2[aby]\$\d{2}\$/.test(hash);
+    const isMatch = hasBcryptHash
       ? await bcrypt.compare(password, hash)
-      : false;
+      : Boolean(hash) && password === hash;
 
     if (!isMatch) {
       return sendJson(res, 401, { error: 'Invalid username or password.' });
     }
 
     const now = new Date().toISOString();
+    const updates = { lastLogin: now };
+    if (!hasBcryptHash) {
+      updates.passwordHash = await bcrypt.hash(password, 10);
+      updates.sessionVersion = (Number(user.sessionVersion) || 0) + 1;
+      user.passwordHash = updates.passwordHash;
+      user.sessionVersion = updates.sessionVersion;
+    }
     try {
-      await updateRecord(usersConfig, user.id, { lastLogin: now });
+      await updateRecord(usersConfig, user.id, updates);
       user.lastLogin = now;
     } catch (err) {
+      if (!hasBcryptHash) throw err;
       console.warn('Could not update lastLogin:', err.message);
     }
 

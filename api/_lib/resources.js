@@ -1,6 +1,6 @@
 /**
- * Central Resource Configuration for Google Sheets Backend
- * Maps each API resource name to its Google Sheet tab, columns, required fields,
+ * Central Resource Configuration for Supabase Backend
+ * Maps each API resource name to its database resource, columns, required fields,
  * JSON-serialized columns, and role-based access rules.
  */
 
@@ -12,7 +12,7 @@ const RESOURCES = {
     columns: [
       'id', 'createdAt', 'updatedAt', 'username', 'passwordHash',
       'displayName', 'role', 'status', 'classId', 'assignedClassId',
-      'permissions', 'lastLogin', 'sheetId'
+      'permissions', 'lastLogin', 'sheetId', 'sessionVersion'
     ],
     required: ['username', 'role'],
     jsonColumns: ['permissions'],

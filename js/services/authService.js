@@ -10,10 +10,6 @@ import { LocationService } from './locationService.js';
 import { SchoolService } from './schoolService.js';
 import { TeacherCatalogService } from './teacherCatalogService.js';
 
-export async function hashPassword(plainText) {
-  return plainText;
-}
-
 class AuthService {
   constructor() {
     this.currentUser = null;
