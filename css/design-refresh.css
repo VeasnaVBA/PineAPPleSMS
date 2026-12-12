@@ -346,3 +346,120 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+/* Screen pass 1: dashboard and real-data summaries */
+#page-content-container[data-page-route="dashboard"] .grid > div {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+#page-content-container[data-page-route="dashboard"] .grid > div > div:first-child {
+  color: var(--text-muted);
+}
+#page-content-container[data-page-route="dashboard"] .grid > div [class*="text-3xl"] {
+  color: var(--text-strong);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+}
+
+/* Screen pass 2: registration, promotion and school setup workflows */
+#page-content-container[data-page-route="registration"] [class*="rounded-xl"],
+#page-content-container[data-page-route="promotion"] [class*="rounded-xl"],
+#page-content-container[data-page-route="schools"] [class*="rounded-xl"] {
+  border-radius: var(--radius-md);
+}
+#page-content-container[data-page-route="registration"] label,
+#page-content-container[data-page-route="promotion"] label,
+#page-content-container[data-page-route="schools"] label {
+  color: var(--text-body);
+}
+
+/* Screen pass 3: classes, teachers, subjects, students and user lists */
+#page-content-container[data-page-route="classes"] [class*="rounded-xl"],
+#page-content-container[data-page-route="teachers"] [class*="rounded-xl"],
+#page-content-container[data-page-route="subjects"] [class*="rounded-xl"],
+#page-content-container[data-page-route="students"] [class*="rounded-xl"],
+#page-content-container[data-page-route="users"] [class*="rounded-xl"] {
+  border-radius: var(--radius-md);
+}
+#page-content-container[data-page-route="classes"] table,
+#page-content-container[data-page-route="teachers"] table,
+#page-content-container[data-page-route="subjects"] table,
+#page-content-container[data-page-route="students"] table,
+#page-content-container[data-page-route="users"] table {
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+#page-content-container[data-page-route="classes"] tbody tr:hover,
+#page-content-container[data-page-route="teachers"] tbody tr:hover,
+#page-content-container[data-page-route="subjects"] tbody tr:hover,
+#page-content-container[data-page-route="students"] tbody tr:hover,
+#page-content-container[data-page-route="users"] tbody tr:hover {
+  background-color: var(--bg-subtle);
+}
+
+/* Screen pass 4: attendance and score grids keep their working spreadsheet layout */
+#page-content-container[data-page-route="attendance"],
+#page-content-container[data-page-route="scores"] {
+  min-width: 0;
+}
+#page-content-container[data-page-route="attendance"] .overflow-x-auto,
+#page-content-container[data-page-route="scores"] .overflow-x-auto {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  scrollbar-color: var(--border-control) var(--bg-muted);
+}
+#page-content-container[data-page-route="attendance"] table,
+#page-content-container[data-page-route="scores"] table {
+  background: var(--bg-surface);
+}
+#page-content-container[data-page-route="attendance"] th,
+#page-content-container[data-page-route="scores"] th {
+  background-color: var(--bg-muted);
+}
+
+/* Screen pass 5: reports, settings and data tools */
+#page-content-container[data-page-route="reports"] [class*="rounded-xl"],
+#page-content-container[data-page-route="settings"] [class*="rounded-xl"],
+#page-content-container[data-page-route="download-data"] [class*="rounded-xl"] {
+  border-radius: var(--radius-md);
+}
+#page-content-container[data-page-route="settings"] section,
+#page-content-container[data-page-route="settings"] [class*="bg-card"] {
+  border-color: var(--border);
+}
+
+/* Login is kept as the existing form and flow, with the shared calm palette. */
+#login-container > div {
+  background: var(--bg-backdrop) !important;
+  color: var(--text-strong);
+}
+#login-container > div > div {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-pop) !important;
+}
+#login-container [class*="text-blue-"] {
+  color: var(--brand-primary) !important;
+}
+#login-container [class*="bg-zinc-100"],
+#login-container [class*="bg-zinc-800"],
+#login-container [class*="bg-zinc-700"] {
+  background-color: var(--bg-muted) !important;
+}
+#login-container [class*="text-zinc-900"],
+#login-container [class*="text-white"] {
+  color: var(--text-strong);
+}
+#login-container button[type="submit"] {
+  background-color: var(--brand-primary) !important;
+  color: #fff !important;
+}
+
+@media print {
+  body { background: #fff !important; padding: 0 !important; }
+  #app, #main-content-wrapper { box-shadow: none !important; border-radius: 0 !important; }
+}
