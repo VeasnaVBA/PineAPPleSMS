@@ -13,6 +13,11 @@ export class Sidebar {
     this.isCollapsed = localStorage.getItem('sidebar_collapsed') === 'true';
     this.isMobileOpen = false;
     this.activeRoute = 'dashboard';
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && this.isMobileOpen && !document.querySelector('.dialog-overlay, [role="dialog"], #theme-color-modal-overlay')) {
+        this.setMobileOpen(false);
+      }
+    });
 
     // Subscribe to language change, auth change, font appearance/scale, and data refresh
     i18n.subscribe(() => this.render());
