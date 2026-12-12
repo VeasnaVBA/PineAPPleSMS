@@ -620,3 +620,11 @@ html body [data-sonner-toaster] {
     margin-left: var(--sidebar-collapsed-width) !important;
   }
 }
+
+/* Keep the sidebar and topbar dividers on the same theme border color. */
+#sidebar-container {
+  border-right-color: var(--border) !important;
+}
+#topbar-container > header {
+  border-bottom-color: var(--border) !important;
+}
