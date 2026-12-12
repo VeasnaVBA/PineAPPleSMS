@@ -14,7 +14,7 @@
   <!-- Google Fonts Preconnect and Stylesheet -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Kantumruy+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Moul&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&family=Siemreap&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Kantumruy+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Moul&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&family=Siemreap&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Moul&display=swap" rel="stylesheet" />
 
   <!-- Global Error Handler to prevent silent blank screens -->
@@ -123,29 +123,29 @@
             km: ["var(--font-km)", "sans-serif"],
           },
           colors: {
-            border: "hsl(var(--border))",
+            border: "var(--border)",
             input: "hsl(var(--input))",
             ring: "hsl(var(--ring))",
             background: "hsl(var(--background))",
             foreground: "hsl(var(--foreground))",
             primary: {
-              DEFAULT: "var(--main-btn-color, hsl(var(--primary)))",
-              foreground: "var(--main-btn-foreground, hsl(var(--primary-foreground)))",
+              DEFAULT: "var(--main-btn-color, var(--primary))",
+              foreground: "var(--main-btn-foreground, var(--primary-foreground))",
             },
             secondary: {
               DEFAULT: "hsl(var(--secondary))",
               foreground: "hsl(var(--secondary-foreground))",
             },
             destructive: {
-              DEFAULT: "hsl(var(--destructive))",
-              foreground: "hsl(var(--destructive-foreground))",
+              DEFAULT: "var(--danger)",
+              foreground: "var(--destructive-foreground)",
             },
             muted: {
               DEFAULT: "hsl(var(--muted))",
               foreground: "hsl(var(--muted-foreground))",
             },
             accent: {
-              DEFAULT: "hsl(var(--accent))",
+              DEFAULT: "var(--accent-soft)",
               foreground: "hsl(var(--accent-foreground))",
             },
             popover: {
@@ -157,11 +157,11 @@
               foreground: "hsl(var(--card-foreground))",
             },
             success: {
-              DEFAULT: "hsl(var(--success))",
+              DEFAULT: "var(--success)",
               foreground: "hsl(var(--success-foreground))",
             },
             warning: {
-              DEFAULT: "hsl(var(--warning))",
+              DEFAULT: "var(--warning)",
               foreground: "hsl(var(--warning-foreground))",
             },
           },
@@ -184,6 +184,7 @@
   <link rel="stylesheet" href="css/tailwind.css?v=3.1.41" />
   <link rel="stylesheet" href="css/app.css?v=3.1.41" />
   <link rel="stylesheet" href="css/ui-react.bundle.css?v=3.1.41" />
+  <link rel="stylesheet" href="css/design-refresh.css?v=1" />
   <link rel="stylesheet" href="css/print.css?v=3.1.41" />
 </head>
 <body class="h-full bg-background text-foreground antialiased font-khmer">

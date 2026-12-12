@@ -183,6 +183,8 @@ export class Router {
     }
 
     this.currentRoute = effectiveRouteKey;
+    // Presentation hook for route-specific visual styles only.
+    if (this.container) this.container.dataset.pageRoute = effectiveRouteKey;
     this.sidebar?.setActive(effectiveRouteKey, rawHash);
 
     if (!this.container) return;

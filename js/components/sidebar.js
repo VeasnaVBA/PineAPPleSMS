@@ -11,7 +11,13 @@ export class Sidebar {
   constructor(containerId) {
     this.container = document.getElementById(containerId);
     this.isCollapsed = localStorage.getItem('sidebar_collapsed') === 'true';
+    this.isMobileOpen = false;
     this.activeRoute = 'dashboard';
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && this.isMobileOpen && !document.querySelector('.dialog-overlay, [role="dialog"], #theme-color-modal-overlay')) {
+        this.setMobileOpen(false);
+      }
+    });
 
     // Subscribe to language change, auth change, font appearance/scale, and data refresh
     i18n.subscribe(() => this.render());
@@ -43,9 +49,20 @@ export class Sidebar {
     const [baseRoute] = (route || '').split('?');
     this.activeRoute = baseRoute;
     this.updateActiveLinks();
+    if (this.isMobileOpen) this.setMobileOpen(false);
+  }
+
+  setMobileOpen(isOpen) {
+    this.isMobileOpen = Boolean(isOpen);
+    this.container?.classList.toggle('mobile-open', this.isMobileOpen);
+    document.getElementById('btn-toggle-sidebar')?.setAttribute('aria-expanded', String(this.isMobileOpen));
   }
 
   toggleCollapse() {
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      this.setMobileOpen(!this.isMobileOpen);
+      return;
+    }
     this.isCollapsed = !this.isCollapsed;
     localStorage.setItem('sidebar_collapsed', this.isCollapsed ? 'true' : 'false');
     this.applyCollapsedState();
@@ -80,6 +97,10 @@ export class Sidebar {
     const headerDetails = this.container.querySelector('.header-details');
     if (headerDetails) {
       headerDetails.style.display = this.isCollapsed ? 'none' : 'block';
+    }
+    const toggleButton = document.getElementById('btn-toggle-sidebar');
+    if (toggleButton && !window.matchMedia('(max-width: 767px)').matches) {
+      toggleButton.setAttribute('aria-expanded', String(!this.isCollapsed));
     }
   }
 

@@ -62,6 +62,8 @@ export class Topbar {
         <div class="flex items-center gap-3">
           <button id="btn-toggle-sidebar" 
                   aria-label="Toggle Sidebar"
+                  aria-controls="sidebar-container"
+                  aria-expanded="false"
                   class="w-9 h-9 min-w-[36px] min-h-[36px] max-w-[36px] max-h-[36px] flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0">
             ${getIcon('menu', 'w-5 h-5')}
           </button>
