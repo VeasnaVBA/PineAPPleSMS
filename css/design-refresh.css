@@ -463,3 +463,73 @@ a {
   body { background: #fff !important; padding: 0 !important; }
   #app, #main-content-wrapper { box-shadow: none !important; border-radius: 0 !important; }
 }
+
+/* Responsive shell and navigation layout */
+@media (min-width: 1440px) {
+  #sidebar-container {
+    top: 32px;
+    left: 32px;
+    bottom: 32px;
+    height: auto;
+    width: 13rem !important;
+  }
+  #main-content-wrapper { margin-left: 13rem !important; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  #sidebar-container { width: 4.5rem !important; }
+  #main-content-wrapper { margin-left: 4.5rem !important; }
+  #sidebar-container .nav-label,
+  #sidebar-container .nav-badge,
+  #sidebar-container .setup-progress-card,
+  #sidebar-container .header-details { display: none !important; }
+}
+@media (max-width: 767px) {
+  #sidebar-container {
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(260px, 84vw) !important;
+    height: 100vh;
+    height: 100dvh;
+    border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+    box-shadow: var(--shadow-pop);
+    transform: translateX(-105%);
+    visibility: hidden;
+    z-index: 50;
+  }
+  #sidebar-container.mobile-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+  #sidebar-container.mobile-open .nav-label,
+  #sidebar-container.mobile-open .nav-badge,
+  #sidebar-container.mobile-open .setup-progress-card,
+  #sidebar-container.mobile-open .header-details { display: revert !important; }
+  #main-content-wrapper { margin-left: 0 !important; position: relative; }
+  #app:has(#sidebar-container.mobile-open) #main-content-wrapper::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background: rgba(21, 26, 69, .24);
+    pointer-events: none;
+  }
+  #main-content { padding: 16px; }
+}
+
+/* Keep destructive actions and the wider table controls legible after palette mapping. */
+#main-content button[class*="bg-red-"],
+#main-content button[class*="bg-rose-"],
+#main-content button[class*="bg-destructive"] {
+  background-color: var(--danger-color) !important;
+  color: #fff !important;
+}
+#main-content [class*="bg-red-"]:not(button),
+#main-content [class*="bg-rose-"]:not(button) {
+  background-color: var(--danger-soft) !important;
+}
+#main-content [class*="text-white"] {
+  color: #fff;
+}
+#login-container [class*="text-white"] { color: var(--text-strong); }
+#login-container button[type="submit"] { color: #fff !important; }
