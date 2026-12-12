@@ -7,6 +7,7 @@
  */
 import { authService } from '../services/authService.js';
 import { UserService } from '../services/userService.js';
+import { clearResourceMemoryCache } from '../services/resourceService.js';
 import { permissionService, MENU_KEYS } from '../services/permissionService.js';
 import { db } from '../database/db.js';
 import { i18n, t } from '../i18n/i18n.js';
@@ -83,31 +84,12 @@ export const UsersPage = {
 
           <!-- Action Buttons (Only on Accounts tab) -->
           <div id="users-header-actions" class="${this.activeTab === 'tab-accounts' ? 'flex' : 'hidden'} items-center gap-2 flex-wrap self-start sm:self-auto">
-            <!-- Sync to Admin Sheet Button -->
-            <button id="btn-users-save-sheet" 
-                    type="button"
-                    title="${isKm ? 'រក្សាទុកគណនី និងសិទ្ធិទាំងអស់ទៅកាន់ Google Sheet' : 'Save all user accounts and permissions to Google Sheet'}"
-                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary font-semibold text-xs sm:text-sm shadow-2xs transition-all cursor-pointer">
-              ${getIcon('cloudUpload', 'w-4 h-4')}
-              <span>${isKm ? 'Sync ទៅ Sheet' : 'Save to Sheet'}</span>
-            </button>
-
-            <!-- Pull from Admin Sheet Button -->
-            <button id="btn-users-pull-sheet" 
-                    type="button"
-                    title="${isKm ? 'ទាញគណនី និងសិទ្ធិពី Google Sheet' : 'Pull user accounts from Google Sheet'}"
+            <!-- Account list refresh -->
+            <button id="btn-users-refresh" type="button"
+                    title="${isKm ? 'ទាញបញ្ជីគណនីថ្មីពី Google Sheets' : 'Reload accounts from Google Sheets'}"
                     class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-semibold text-xs sm:text-sm shadow-2xs transition-all cursor-pointer">
-              ${getIcon('cloudDownload', 'w-4 h-4 text-primary')}
-              <span>${isKm ? 'ទាញពី Sheet' : 'Pull from Sheet'}</span>
-            </button>
-
-            <!-- Reset Button (Admin Options) -->
-            <button id="btn-admin-reset" 
-                    type="button"
-                    title="${isKm ? 'កំណត់គណនី ឬកម្មវិធីឡើងវិញ' : 'Reset default accounts or reset full app'}"
-                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-destructive/40 bg-destructive/10 hover:bg-destructive/20 text-destructive font-semibold text-xs sm:text-sm shadow-2xs transition-all cursor-pointer">
-              ${getIcon('rotateCcw', 'w-4 h-4 text-destructive')}
-              <span>${isKm ? 'កំណត់ឡើងវិញ' : 'Reset'}</span>
+              ${getIcon('rotateCw', 'w-4 h-4 text-primary')}
+              <span>${isKm ? 'ធ្វើបច្ចុប្បន្នភាព' : 'Refresh Accounts'}</span>
             </button>
 
             <!-- Add User Button -->
@@ -583,7 +565,7 @@ export const UsersPage = {
 
     // Status filter
     if (this.statusFilter !== 'all') {
-      filtered = filtered.filter(u => u.status === this.statusFilter);
+      filtered = filtered.filter(u => String(u.status || 'ACTIVE').trim().toUpperCase() === this.statusFilter);
     }
 
     if (filtered.length === 0) {
@@ -611,7 +593,8 @@ export const UsersPage = {
         roleBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/10 text-blue-500 border border-blue-500/20">TEACHER</span>`;
       }
 
-      const statusBadge = u.status === 'ACTIVE'
+      const isActive = String(u.status || 'ACTIVE').trim().toUpperCase() === 'ACTIVE';
+      const statusBadge = isActive
         ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ${isKm ? 'សកម្ម' : 'Active'}
            </span>`
@@ -663,10 +646,10 @@ export const UsersPage = {
                   onClick: () => this.openUserModal(u)
                 },
                 {
-                  label: u.status === 'ACTIVE' 
+                  label: isActive 
                     ? (isKm ? 'ផ្អាកគណនី' : 'Disable') 
                     : (isKm ? 'បើកដំណើរការ' : 'Enable'),
-                  icon: u.status === 'ACTIVE' ? 'lock' : 'check',
+                  icon: isActive ? 'lock' : 'check',
                   onClick: async () => {
                     try {
                       const newStatus = await UserService.toggleStatus(u.id);
@@ -735,46 +718,25 @@ export const UsersPage = {
       });
     });
 
-    // Sync to Admin Sheet Button Click
-    const saveSheetBtn = document.getElementById('btn-users-save-sheet');
-    saveSheetBtn?.addEventListener('click', async () => {
-      saveSheetBtn.disabled = true;
-      const originalHtml = saveSheetBtn.innerHTML;
-      saveSheetBtn.innerHTML = `
+    // Refresh the account list from Google Sheets.
+    document.getElementById('btn-users-refresh')?.addEventListener('click', async (e) => {
+      const button = e.currentTarget;
+      button.disabled = true;
+      const originalHtml = button.innerHTML;
+      clearResourceMemoryCache('/api/users');
+      button.innerHTML = `
         <div class="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <span>${isKm ? 'កំពុង Sync...' : 'Syncing...'}</span>
+        <span>${isKm ? 'កំពុងទាញ...' : 'Refreshing...'}</span>
       `;
       try {
         await this.reload();
-        toast.success(isKm ? 'បានផ្ទុកទិន្នន័យពី Google Sheet រួចរាល់' : 'Reloaded users from Google Sheets.');
+        toast.success(isKm ? 'បានផ្ទុកបញ្ជីគណនីពី Google Sheets រួចរាល់' : 'Accounts refreshed from Google Sheets.');
+      } catch (err) {
+        toast.error(err.message);
       } finally {
-        saveSheetBtn.disabled = false;
-        saveSheetBtn.innerHTML = originalHtml;
+        button.disabled = false;
+        button.innerHTML = originalHtml;
       }
-    });
-
-    // Pull from Admin Sheet Button Click
-    const pullSheetBtn = document.getElementById('btn-users-pull-sheet');
-    pullSheetBtn?.addEventListener('click', async () => {
-      pullSheetBtn.disabled = true;
-      const originalHtml = pullSheetBtn.innerHTML;
-      pullSheetBtn.innerHTML = `
-        <div class="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <span>${isKm ? 'កំពុងទាញ...' : 'Pulling...'}</span>
-      `;
-      try {
-        await this.reload();
-        toast.success(isKm ? 'បានទាញទិន្នន័យពី Google Sheet រួចរាល់' : 'Refreshed users from Google Sheets.');
-      } finally {
-        pullSheetBtn.disabled = false;
-        pullSheetBtn.innerHTML = originalHtml;
-      }
-    });
-
-    // Admin Reset Button Click
-    const adminResetBtn = document.getElementById('btn-admin-reset');
-    adminResetBtn?.addEventListener('click', () => {
-      this.openAdminResetModal();
     });
 
     // Save permissions button
@@ -1338,8 +1300,8 @@ export const UsersPage = {
 
     const modalTitle = isKm ? 'លុបគណនី និងទិន្នន័យទាំងអស់?' : 'Permanently Delete Account & Data?';
     const warningText = isKm
-      ? `សកម្មភាពនេះនឹងលុបគណនី <span class="font-bold text-foreground">@${user.username}</span> (${user.displayName || user.username}), ទិន្នន័យទាំងអស់ក្នុងម៉ាស៊ីន (Local DB) និងឯកសារ Google Sheet នៅក្នុង Google Drive ជាអចិន្ត្រៃយ៍។`
-      : `This action will permanently delete user account <span class="font-bold text-foreground">@${user.username}</span> (${user.displayName || user.username}), all local database storage (Local DB), and the corresponding Google Sheet file in Google Drive.`;
+      ? `សកម្មភាពនេះនឹងលុបគណនី <span class="font-bold text-foreground">@${user.username}</span> (${user.displayName || user.username}) ហើយបើជ្រើសរើស នឹងលុប Google Sheets Workspace របស់គណនីនេះក្នុង Google Drive ផងដែរ។`
+      : `This action will permanently delete user account <span class="font-bold text-foreground">@${user.username}</span> (${user.displayName || user.username}) and, if selected, its Google Sheets workspace in Drive.`;
 
     const contentHtml = `
       <div id="delete-modal-main-content" class="space-y-4">
@@ -1367,8 +1329,8 @@ export const UsersPage = {
             <span class="font-semibold ${user.role === 'DIRECTOR' ? 'text-purple-600 dark:text-purple-400' : 'text-blue-600 dark:text-blue-400'}">${user.role}</span>
           </div>
           <div class="flex items-center justify-between text-muted-foreground">
-            <span>${isKm ? 'ទិន្នន័យក្នុងម៉ាស៊ីន (Local DB)' : 'Local Database'}:</span>
-            <span class="font-mono text-foreground">SchoolWorkspace_${user.id}</span>
+            <span>${isKm ? 'Google Sheets Workspace' : 'Google Sheets Workspace'}:</span>
+            <span class="font-mono text-foreground">SchoolWorkspace_${user.username}</span>
           </div>
         </div>
 
@@ -1377,7 +1339,7 @@ export const UsersPage = {
                  class="mt-0.5 w-4 h-4 rounded text-destructive border-input focus:ring-destructive cursor-pointer" />
           <div class="text-xs">
             <span class="font-semibold text-foreground">
-              ${isKm ? 'លុបឯកសារក្នុង Google Drive ផងដែរ (Delete cloud backup file in Google Drive)' : 'Delete cloud backup file in Google Drive'}
+              ${isKm ? 'លុបឯកសារក្នុង Google Drive ផងដែរ (Delete Google Sheets workspace in Google Drive)' : 'Delete Google Sheets workspace in Google Drive'}
             </span>
             <p class="text-muted-foreground mt-0.5 font-mono text-[11px]">
               SchoolWorkspace_${user.username}
@@ -1440,9 +1402,9 @@ export const UsersPage = {
       const onProgress = (step) => {
         if (progressText) {
           if (step === 'deletingDrive') {
-            progressText.textContent = isKm ? 'កំពុងលុបឯកសារពី Google Drive...' : 'Deleting file from Google Drive...';
-          } else if (step === 'deletingLocal') {
-            progressText.textContent = isKm ? 'កំពុងលុបទិន្នន័យក្នុងម៉ាស៊ីន...' : 'Deleting local database...';
+            progressText.textContent = isKm ? 'កំពុងលុបឯកសារពី Google Drive...' : 'Deleting Google Sheets workspace from Drive...';
+          } else if (step === 'deletingAccount') {
+            progressText.textContent = isKm ? 'កំពុងលុបគណនី...' : 'Deleting account record...';
           }
         }
       };
@@ -1458,15 +1420,21 @@ export const UsersPage = {
 
         if (result.driveDeleted) {
           toast.success(
-            isKm 
-              ? `គណនី @${user.username} និងទិន្នន័យទាំងអស់ (Local & Drive) ត្រូវបានលុបដោយជោគជ័យ។`
-              : `User account @${user.username} and all data (Local & Drive) deleted successfully.`
+            isKm
+              ? `គណនី @${user.username} និង Google Sheets Workspace ត្រូវបានលុបដោយជោគជ័យ។`
+              : `User account @${user.username} and its Google Sheets workspace were deleted successfully.`
+          );
+        } else if (result.workspaceRetained) {
+          toast.success(
+            isKm
+              ? `គណនី @${user.username} ត្រូវបានលុប ហើយ Workspace នៅតែរក្សាទុកក្នុង Google Drive។`
+              : `User account @${user.username} was deleted; its Google Sheets workspace was kept in Drive.`
           );
         } else {
           toast.success(
-            isKm 
-              ? `គណនី @${user.username} និងទិន្នន័យក្នុងម៉ាស៊ីនត្រូវបានលុបដោយជោគជ័យ។`
-              : `User account @${user.username} and local data deleted successfully.`
+            isKm
+              ? `គណនី @${user.username} ត្រូវបានលុបដោយជោគជ័យ។`
+              : `User account @${user.username} was deleted. No workspace spreadsheet was assigned.`
           );
         }
 
@@ -1480,9 +1448,9 @@ export const UsersPage = {
             title: isKm ? 'គ្មានការតភ្ជាប់អ៊ីនធឺណិត' : 'No Internet Connection',
             message: isKm 
               ? 'មិនមានអ៊ីនធឺណិតដើម្បីលុបឯកសារក្នុង Google Drive ទេ។ តើអ្នកចង់បន្តលុបទិន្នន័យក្នុងម៉ាស៊ីនដែរឬទេ?'
-              : 'Device is offline. Unable to reach Google Drive. Proceed with local deletion only?',
+              : 'Device is offline. Unable to reach Google Drive. Delete the account only and keep its Google Sheets workspace?',
             destructive: true,
-            confirmText: isKm ? 'លុបតែទិន្នន័យក្នុងម៉ាស៊ីន' : 'Delete Local Data Only',
+            confirmText: isKm ? 'លុបតែទិន្នន័យក្នុងម៉ាស៊ីន' : 'Delete Account Only (Keep Workspace)',
             cancelText: isKm ? 'បោះបង់' : 'Cancel',
             onConfirm: async () => {
               await executeDeletion(false, true);
@@ -1493,10 +1461,10 @@ export const UsersPage = {
           Modal.confirm({
             title: isKm ? 'ការលុបឯកសារ Drive មិនជោគជ័យ' : 'Google Drive Deletion Failed',
             message: isKm
-              ? `មិនអាចលុបឯកសារនៅលើ Google Drive បានទេ (${err.message})។ តើអ្នកចង់បន្តលុបគណនី និងទិន្នន័យក្នុងម៉ាស៊ីនដែរឬទេ?`
-              : `Could not delete file from Google Drive (${err.message}). Proceed with local account and data deletion anyway?`,
+              ? `មិនអាចលុបឯកសារនៅលើ Google Drive បានទេ (${err.message})។ តើអ្នកចង់លុបតែគណនី ហើយរក្សាទុក Workspace ក្នុង Google Drive ដែរឬទេ?`
+              : `Could not delete file from Google Drive (${err.message}). Delete the account only and keep its Google Sheets workspace anyway?`,
             destructive: true,
-            confirmText: isKm ? 'លុបតែទិន្នន័យក្នុងម៉ាស៊ីន' : 'Delete Local Data Only',
+            confirmText: isKm ? 'លុបតែគណនី (រក្សាទុក Workspace)' : 'Delete Account Only (Keep Workspace)',
             cancelText: isKm ? 'បោះបង់' : 'Cancel',
             onConfirm: async () => {
               await executeDeletion(false, true);

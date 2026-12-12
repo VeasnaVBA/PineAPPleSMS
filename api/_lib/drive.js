@@ -85,8 +85,21 @@ async function provisionUserWorkspaceSheet({ username, role, sheetId = '' }) {
   }
 }
 
+async function deleteUserWorkspaceSheet(sheetId) {
+  const cleanSheetId = extractSheetId(sheetId);
+  if (!cleanSheetId) return false;
+
+  const drive = getDriveClient();
+  await drive.files.delete({
+    fileId: cleanSheetId,
+    supportsAllDrives: true
+  });
+  return true;
+}
+
 module.exports = {
   DEFAULT_OWNER_GMAIL,
   extractSheetId,
-  provisionUserWorkspaceSheet
+  provisionUserWorkspaceSheet,
+  deleteUserWorkspaceSheet
 };

@@ -4,7 +4,8 @@
  */
 const { getResourceConfig } = require('./_lib/resources');
 const { batchListRecords, getSheetId } = require('./_lib/sheets');
-const { verifyRequestAuth, sendJson } = require('./_lib/auth');
+const { extractSheetId } = require('./_lib/drive');
+const { getAuthenticatedUser, sendJson } = require('./_lib/auth');
 
 const BOOTSTRAP_RESOURCES = [
   'schools',
@@ -23,15 +24,20 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 405, { error: 'Method not allowed' });
   }
 
-  const auth = verifyRequestAuth(req);
-  if (!auth) {
-    return sendJson(res, 401, { error: 'Unauthorized. Please log in.' });
-  }
-
   try {
-    const targetSheetId = auth.sheetId && String(auth.sheetId).trim()
-      ? String(auth.sheetId).trim()
-      : getSheetId();
+    const auth = await getAuthenticatedUser(req);
+    if (!auth) {
+      return sendJson(res, 401, { error: 'Unauthorized. Please log in again.' });
+    }
+
+    const userRole = String(auth.role || '').toUpperCase();
+    const assignedSheetId = extractSheetId(auth.sheetId);
+    const targetSheetId = userRole === 'ADMIN'
+      ? (assignedSheetId || getSheetId())
+      : (assignedSheetId && assignedSheetId !== getSheetId() ? assignedSheetId : '');
+    if (!targetSheetId) {
+      return sendJson(res, 403, { error: 'This account has no assigned Google Sheets workspace. Ask an administrator to configure it.' });
+    }
 
     const configs = BOOTSTRAP_RESOURCES.map((name) => getResourceConfig(name)).filter(Boolean);
     const resources = await batchListRecords(configs, targetSheetId);

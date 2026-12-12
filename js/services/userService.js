@@ -4,6 +4,7 @@
  */
 import { globalDb, db } from '../database/db.js';
 import { authService } from './authService.js';
+import { clearResourceMemoryCache } from './resourceService.js';
 import { i18n } from '../i18n/i18n.js';
 
 export const UserService = {
@@ -40,7 +41,7 @@ export const UserService = {
 
   async countActiveAdmins() {
     const users = await globalDb.getAll('users');
-    return users.filter((u) => String(u.role || '').toUpperCase() === 'ADMIN' && String(u.status || '').toUpperCase() === 'ACTIVE').length;
+    return users.filter((u) => String(u.role || '').trim().toUpperCase() === 'ADMIN' && String(u.status || 'ACTIVE').trim().toUpperCase() === 'ACTIVE').length;
   },
 
   async create({ displayName, username, password, role, classId = null, sheetId = '' }) {
@@ -55,8 +56,8 @@ export const UserService = {
     if (!/^[a-z0-9_.-]+$/.test(cleanUsername)) {
       throw new Error(isKm ? 'ឈ្មោះគណនីអាចប្រើបានតែអក្សរ លេខ និងសញ្ញា (_ . -) ប៉ុណ្ណោះ។' : 'Username can only contain letters, numbers, and (_ . -).');
     }
-    if (!password || password.length < 4) {
-      throw new Error(isKm ? 'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងហោចណាស់ ៤ តួអក្សរ។' : 'Password must be at least 4 characters long.');
+    if (!password || password.trim().length < 8) {
+      throw new Error(isKm ? 'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងហោចណាស់ ៨ តួអក្សរ។' : 'Password must be at least 8 characters long.');
     }
     const cleanRole = (role || '').trim().toUpperCase();
     if (!['ADMIN', 'DIRECTOR', 'TEACHER', 'OFFICER'].includes(cleanRole)) {
@@ -93,6 +94,7 @@ export const UserService = {
     if (!res.ok) {
       throw new Error(json?.error || `Failed to create user (${res.status})`);
     }
+    clearResourceMemoryCache('/api/users');
     return json;
   },
 
@@ -102,14 +104,15 @@ export const UserService = {
 
     const updates = { id: user.id };
     if (displayName) updates.displayName = displayName.trim();
-    if (role && ['ADMIN', 'DIRECTOR', 'TEACHER', 'OFFICER'].includes(role)) {
-      if (user.role === 'ADMIN' && role !== 'ADMIN') {
+    const cleanRole = String(role || '').trim().toUpperCase();
+    if (role && ['ADMIN', 'DIRECTOR', 'TEACHER', 'OFFICER'].includes(cleanRole)) {
+      if (String(user.role || '').trim().toUpperCase() === 'ADMIN' && cleanRole !== 'ADMIN') {
         const activeAdmins = await this.countActiveAdmins();
         if (activeAdmins <= 1) {
           throw new Error('Cannot change the role of the last active Admin account.');
         }
       }
-      updates.role = role;
+      updates.role = cleanRole;
     }
 
     const effectiveRole = updates.role || user.role;
@@ -123,8 +126,8 @@ export const UserService = {
     }
 
     if (password && password.trim()) {
-      if (password.trim().length < 4) {
-        throw new Error('Password must be at least 4 characters long.');
+      if (password.trim().length < 8) {
+        throw new Error('Password must be at least 8 characters long.');
       }
       updates.password = password.trim();
     }
@@ -141,8 +144,8 @@ export const UserService = {
     const user = await this._getRawById(id);
     if (!user) throw new Error('User not found.');
 
-    const newStatus = user.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
-    if (newStatus === 'DISABLED' && user.role === 'ADMIN') {
+    const newStatus = String(user.status || 'ACTIVE').trim().toUpperCase() === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
+    if (newStatus === 'DISABLED' && String(user.role || '').trim().toUpperCase() === 'ADMIN') {
       const activeAdmins = await this.countActiveAdmins();
       if (activeAdmins <= 1) {
         throw new Error('Cannot disable the last active Admin account.');
@@ -157,7 +160,7 @@ export const UserService = {
     const user = await this._getRawById(id);
     if (!user) throw new Error('User not found.');
 
-    if (user.role === 'ADMIN') {
+    if (String(user.role || '').trim().toUpperCase() === 'ADMIN') {
       const activeAdmins = await this.countActiveAdmins();
       if (activeAdmins <= 1) {
         throw new Error('Cannot delete the last active Admin account.');
@@ -168,13 +171,30 @@ export const UserService = {
     return true;
   },
 
-  async deleteUserWithData(targetUser) {
+  async deleteUserWithData(targetUser, { deleteDriveFile = true, onProgress } = {}) {
     if (!targetUser) throw new Error('Target user is required.');
-    if (targetUser.role === 'ADMIN') {
-      throw new Error('Cannot delete the primary Admin account.');
+    if (String(targetUser.role || '').toUpperCase() === 'ADMIN') {
+      throw new Error('Cannot delete an Admin account.');
     }
 
-    await globalDb.delete('users', targetUser.id);
+    if (deleteDriveFile && targetUser.sheetId) onProgress?.('deletingDrive');
+    onProgress?.('deletingAccount');
+
+    const query = new URLSearchParams({
+      id: String(targetUser.id),
+      deleteWorkspace: deleteDriveFile ? 'true' : 'false'
+    });
+    const response = await fetch(`/api/users?${query.toString()}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(payload?.error || `Failed to delete account (${response.status}).`);
+    }
+    if (!payload.deleted) throw new Error('The user account was not deleted.');
+    clearResourceMemoryCache('/api/users');
+
     try {
       await authService.clearAllCaches();
     } catch (_) {}
@@ -189,9 +209,9 @@ export const UserService = {
 
     return {
       success: true,
-      driveDeleted: false,
-      localDeleted: true,
+      driveDeleted: Boolean(payload.workspaceDeleted),
+      workspaceRetained: Boolean(payload.workspaceRetained),
       userDeleted: true
     };
-  }
+  },
 };

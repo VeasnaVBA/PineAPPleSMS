@@ -22,7 +22,13 @@ function parseCookies(req) {
     if (idx === -1) return;
     const key = part.slice(0, idx).trim();
     const val = part.slice(idx + 1).trim();
-    if (key) cookies[key] = decodeURIComponent(val);
+    if (key) {
+      try {
+        cookies[key] = decodeURIComponent(val);
+      } catch {
+        cookies[key] = '';
+      }
+    }
   });
   return cookies;
 }
@@ -35,20 +41,45 @@ function signToken(user) {
     role: String(user.role || 'TEACHER').toUpperCase(),
     classId: user.classId || null,
     assignedClassId: user.assignedClassId || user.classId || null,
-    sheetId: user.sheetId || ''
+    sheetId: user.sheetId || '',
+    sessionVersion: Number(user.sessionVersion) || 0
   };
   return jwt.sign(payload, getAuthSecret(), { expiresIn: '7d' });
 }
 
 function verifyRequestAuth(req) {
-  const cookies = parseCookies(req);
-  const token = cookies[COOKIE_NAME];
-  if (!token) return null;
   try {
+    const cookies = parseCookies(req);
+    const token = cookies[COOKIE_NAME];
+    if (!token) return null;
     return jwt.verify(token, getAuthSecret());
   } catch {
     return null;
   }
+}
+
+/**
+ * Resolve the JWT against the Users sheet on each protected request. This makes
+ * account disables, deletions and permission changes take effect server-side.
+ */
+async function getAuthenticatedUser(req) {
+  const session = verifyRequestAuth(req);
+  if (!session?.id) return null;
+
+  const { getResourceConfig } = require('./resources');
+  const { listRecords } = require('./sheets');
+  const users = await listRecords(getResourceConfig('users'));
+  const user = users.find((item) => String(item.id) === String(session.id));
+  if (!user) return null;
+
+  const status = String(user.status || 'ACTIVE').trim().toUpperCase();
+  if (['INACTIVE', 'DISABLED', 'SUSPENDED'].includes(status)) return null;
+
+  const tokenVersion = Number(session.sessionVersion) || 0;
+  const currentVersion = Number(user.sessionVersion) || 0;
+  if (tokenVersion !== currentVersion) return null;
+
+  return user;
 }
 
 function setAuthCookie(res, token) {
@@ -106,6 +137,7 @@ module.exports = {
   COOKIE_NAME,
   signToken,
   verifyRequestAuth,
+  getAuthenticatedUser,
   setAuthCookie,
   clearAuthCookie,
   sendJson,

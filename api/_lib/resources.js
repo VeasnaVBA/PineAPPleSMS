@@ -12,7 +12,7 @@ const RESOURCES = {
     columns: [
       'id', 'createdAt', 'updatedAt', 'username', 'passwordHash',
       'displayName', 'role', 'status', 'classId', 'assignedClassId',
-      'permissions', 'lastLogin', 'sheetId'
+      'permissions', 'lastLogin', 'sheetId', 'sessionVersion'
     ],
     required: ['username', 'role'],
     jsonColumns: ['permissions'],

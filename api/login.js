@@ -37,19 +37,28 @@ module.exports = async function handler(req, res) {
     }
 
     const hash = String(user.passwordHash || '');
-    const isMatch = hash.startsWith('$2')
+    const hasBcryptHash = /^\$2[aby]\$\d{2}\$/.test(hash);
+    const isMatch = hasBcryptHash
       ? await bcrypt.compare(password, hash)
-      : false;
+      : Boolean(hash) && password === hash; // Upgrade legacy plaintext records on successful login.
 
     if (!isMatch) {
       return sendJson(res, 401, { error: 'Invalid username or password.' });
     }
 
     const now = new Date().toISOString();
+    const updates = { lastLogin: now };
+    if (!hasBcryptHash) {
+      updates.passwordHash = await bcrypt.hash(password, 10);
+      updates.sessionVersion = (Number(user.sessionVersion) || 0) + 1;
+      user.passwordHash = updates.passwordHash;
+      user.sessionVersion = updates.sessionVersion;
+    }
     try {
-      await updateRecord(usersConfig, user.id, { lastLogin: now });
+      await updateRecord(usersConfig, user.id, updates);
       user.lastLogin = now;
     } catch (err) {
+      if (!hasBcryptHash) throw err;
       console.warn('Could not update lastLogin:', err.message);
     }
 
