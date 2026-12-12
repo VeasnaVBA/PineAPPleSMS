@@ -98,6 +98,10 @@ export class Sidebar {
     if (headerDetails) {
       headerDetails.style.display = this.isCollapsed ? 'none' : 'block';
     }
+    const toggleButton = document.getElementById('btn-toggle-sidebar');
+    if (toggleButton && !window.matchMedia('(max-width: 767px)').matches) {
+      toggleButton.setAttribute('aria-expanded', String(!this.isCollapsed));
+    }
   }
 
   async render() {
