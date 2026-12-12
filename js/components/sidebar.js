@@ -11,6 +11,7 @@ export class Sidebar {
   constructor(containerId) {
     this.container = document.getElementById(containerId);
     this.isCollapsed = localStorage.getItem('sidebar_collapsed') === 'true';
+    this.isMobileOpen = false;
     this.activeRoute = 'dashboard';
 
     // Subscribe to language change, auth change, font appearance/scale, and data refresh
@@ -43,9 +44,20 @@ export class Sidebar {
     const [baseRoute] = (route || '').split('?');
     this.activeRoute = baseRoute;
     this.updateActiveLinks();
+    if (this.isMobileOpen) this.setMobileOpen(false);
+  }
+
+  setMobileOpen(isOpen) {
+    this.isMobileOpen = Boolean(isOpen);
+    this.container?.classList.toggle('mobile-open', this.isMobileOpen);
+    document.getElementById('btn-toggle-sidebar')?.setAttribute('aria-expanded', String(this.isMobileOpen));
   }
 
   toggleCollapse() {
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      this.setMobileOpen(!this.isMobileOpen);
+      return;
+    }
     this.isCollapsed = !this.isCollapsed;
     localStorage.setItem('sidebar_collapsed', this.isCollapsed ? 'true' : 'false');
     this.applyCollapsedState();
