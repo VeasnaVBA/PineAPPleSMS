@@ -549,3 +549,29 @@ a {
 }
 #login-container [class*="text-white"] { color: var(--text-strong); }
 #login-container button[type="submit"] { color: #fff !important; }
+
+/* Full-viewport app surface: no outer frame or gray gutter on desktop. */
+body {
+  padding: 0 !important;
+  background: var(--bg-surface) !important;
+}
+#app {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+@media (min-width: 1440px) {
+  #sidebar-container {
+    top: 0;
+    left: 0;
+    bottom: 0;
+    height: 100vh;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  #main-content-wrapper {
+    overflow: auto;
+  }
+}
