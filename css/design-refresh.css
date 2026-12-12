@@ -7,23 +7,30 @@
   --bg-surface: #FFFFFF;
   --bg-subtle: #F8F9FE;
   --bg-muted: #F0F2FA;
+  --border: #E8EAF4;
   --border-control: #8589A8;
   --text-strong: #151A45;
   --text-body: #545877;
   --text-muted: #6B6F8E;
-  --brand-primary: #2E3A8C;
+  --primary: #2E3A8C;
   --primary-soft: #EBEBF5;
-  --brand-accent: #FC5F37;
+  --accent: #FC5F37;
   --accent-strong: #C23A16;
   --accent-soft: #FFEDE9;
-  --success-color: #1F7348;
+  --success: #1F7348;
   --success-soft: #D3F3E2;
-  --warning-color: #8A5A00;
+  --warning: #8A5A00;
   --warning-soft: #FFF8E6;
-  --info-color: #0E6F8A;
+  --info: #0E6F8A;
   --info-soft: #E8F9FD;
-  --danger-color: #B42318;
+  --danger: #B42318;
   --danger-soft: #FEECEB;
+  --brand-primary: var(--primary);
+  --brand-accent: var(--accent);
+  --success-color: var(--success);
+  --warning-color: var(--warning);
+  --danger-color: var(--danger);
+  --accent-soft-hsl: 8 100% 96%;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 20px;
@@ -40,23 +47,23 @@
   --card-foreground: 234 52% 18%;
   --popover: 0 0% 100%;
   --popover-foreground: 234 52% 18%;
-  --primary: 233 50% 36%;
-  --primary-foreground: 0 0% 100%;
+
+  --primary-foreground: #FFFFFF;
   --main-btn-color: var(--brand-primary);
   --main-btn-foreground: #FFFFFF;
   --secondary: 240 31% 94%;
   --secondary-foreground: 233 50% 36%;
   --muted: 240 43% 98%;
   --muted-foreground: 235 14% 48%;
-  --accent: 240 31% 94%;
+
   --accent-foreground: 233 50% 36%;
   --destructive: 4 70% 42%;
-  --destructive-foreground: 0 0% 100%;
-  --success: 148 57% 29%;
+  --destructive-foreground: #FFFFFF;
+
   --success-foreground: 0 0% 100%;
-  --warning: 39 100% 27%;
+
   --warning-foreground: 0 0% 100%;
-  --border: 234 36% 93%;
+
   --input: 235 14% 59%;
   --ring: 233 50% 36%;
   --radius: var(--radius-sm);
@@ -86,25 +93,34 @@
   --card-foreground: 234 100% 97%;
   --popover: 235 28% 15%;
   --popover-foreground: 234 100% 97%;
-  --primary: 232 65% 70%;
-  --primary-foreground: 234 30% 11%;
+  --primary: #4252AC;
+  --primary-foreground: #FFFFFF;
   --secondary: 235 24% 22%;
   --secondary-foreground: 234 100% 97%;
   --muted: 235 24% 22%;
   --muted-foreground: 232 22% 72%;
-  --accent: 235 24% 22%;
+
   --accent-foreground: 234 100% 97%;
   --destructive: 4 58% 37%;
   --destructive-foreground: 0 0% 100%;
-  --success: 148 43% 40%;
+
   --success-foreground: 0 0% 100%;
-  --warning: 39 78% 46%;
+
   --warning-foreground: 234 30% 11%;
-  --border: 235 22% 29%;
+  --border: #454969;
   --input: 232 18% 45%;
   --ring: 232 65% 70%;
-  --main-btn-color: var(--brand-primary);
+  --main-btn-color: #4252AC;
   --main-btn-foreground: #FFFFFF;
+  --brand-primary: #B7C1FF;
+  --brand-accent: #FF8A68;
+  --accent: #FF8A68;
+  --accent-soft-hsl: 6 28% 23%;
+  --success: #5FCD90;
+  --warning: #FFD06A;
+  --info: #66CEEA;
+  --danger: #FF7B72;
+  --border-control: #8589A8;
 }
 
 html, body {
