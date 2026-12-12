@@ -604,3 +604,19 @@ html body [data-sonner-toaster] {
     right: 16px !important;
   }
 }
+
+/* Let the existing sidebar toggle control desktop width and content offset. */
+@media (min-width: 1440px) {
+  #sidebar-container {
+    width: var(--sidebar-width) !important;
+  }
+  #sidebar-container.collapsed {
+    width: var(--sidebar-collapsed-width) !important;
+  }
+  #main-content-wrapper {
+    margin-left: var(--sidebar-width) !important;
+  }
+  #main-content-wrapper.sidebar-collapsed {
+    margin-left: var(--sidebar-collapsed-width) !important;
+  }
+}
