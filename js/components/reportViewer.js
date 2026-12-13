@@ -3298,35 +3298,76 @@ export class ReportViewer {
 
     const isWholeCell = targetedCells.size === 1 && range.toString().trim().length > 0 && range.toString().trim() === Array.from(targetedCells)[0].innerText.trim();
 
-    // If selection spans multiple table cells or entire cell/row:
-    if (targetedCells.size > 1 || isWholeCell) {
-      const affectedRows = new Set();
-      targetedCells.forEach(cell => {
-        Object.entries(styles).forEach(([prop, val]) => {
-          cell.style.setProperty(prop, val, 'important');
-        });
-        this.markElementEdited(cell);
-        cell.querySelectorAll('.rv-highlight-span, font, span, div, p, b, strong, em, i, a').forEach(child => {
-          Object.entries(styles).forEach(([prop, val]) => {
-            child.style.setProperty(prop, val, 'important');
-          });
-          this.normalizeContentText(child);
-        });
-        this.normalizeContentText(cell);
-        const row = cell.closest('tr');
-        if (row) affectedRows.add(row);
+    // A full-cell selection may format the cell as a whole. For a selection
+    // spanning multiple cells, wrap only the selected text fragments so font
+    // changes do not resize unrelated text or rewrite table structure.
+    if (isWholeCell) {
+      const cell = Array.from(targetedCells)[0];
+      Object.entries(styles).forEach(([prop, val]) => {
+        cell.style.setProperty(prop, val, 'important');
       });
-
-      affectedRows.forEach(row => {
+      this.markElementEdited(cell);
+      cell.querySelectorAll('.rv-highlight-span, font, span').forEach(child => {
         Object.entries(styles).forEach(([prop, val]) => {
-          row.style.setProperty(prop, val, 'important');
+          child.style.setProperty(prop, val, 'important');
         });
+        this.normalizeContentText(child);
       });
-
+      this.normalizeContentText(cell);
       this.autoSaveIfEnabled();
-      setTimeout(() => {
+      setTimeout(() => { this.isApplyingStyle = false; }, 150);
+      return;
+    }
+
+    if (targetedCells.size > 1) {
+      const textNodes = [];
+      const walker = document.createTreeWalker(this.paperElement, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const textNode = walker.currentNode;
+        if (!textNode.nodeValue || !textNode.nodeValue.trim()) continue;
+        try {
+          if (!range.intersectsNode(textNode)) continue;
+        } catch (_) {
+          continue;
+        }
+        const startOffset = textNode === range.startContainer ? range.startOffset : 0;
+        const endOffset = textNode === range.endContainer ? range.endOffset : textNode.nodeValue.length;
+        if (endOffset > startOffset) textNodes.push({ textNode, startOffset, endOffset });
+      }
+
+      const selectedSpans = [];
+      for (let index = textNodes.length - 1; index >= 0; index--) {
+        const { textNode, startOffset, endOffset } = textNodes[index];
+        if (endOffset < textNode.nodeValue.length) textNode.splitText(endOffset);
+        const selectedText = startOffset > 0 ? textNode.splitText(startOffset) : textNode;
+        const span = document.createElement('span');
+        span.className = 'rv-highlight-span';
+        Object.entries(styles).forEach(([prop, val]) => {
+          span.style.setProperty(prop, val, 'important');
+        });
+        if (!styles['line-height']) span.style.setProperty('line-height', 'normal');
+        selectedText.parentNode.insertBefore(span, selectedText);
+        span.appendChild(selectedText);
+        this.normalizeContentText(span);
+        const cell = span.closest('td, th');
+        this.markElementEdited(cell || span);
+        selectedSpans.unshift(span);
+      }
+
+      if (!selectedSpans.length) {
         this.isApplyingStyle = false;
-      }, 150);
+        return;
+      }
+
+      const updatedRange = document.createRange();
+      updatedRange.setStartBefore(selectedSpans[0]);
+      updatedRange.setEndAfter(selectedSpans[selectedSpans.length - 1]);
+      sel.removeAllRanges();
+      sel.addRange(updatedRange);
+      this.currentRange = updatedRange.cloneRange();
+      this.hasActiveSelection = true;
+      this.autoSaveIfEnabled();
+      setTimeout(() => { this.isApplyingStyle = false; }, 150);
       return;
     }
 
