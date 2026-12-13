@@ -407,6 +407,111 @@ export class ReportViewer {
           min-height: 32px !important;
           max-height: 32px !important;
         }
+        /* Keep every visible report toolbar control the same height. */
+        .report-viewer-header button,
+        .report-viewer-header select,
+        .report-viewer-header input:not([type="checkbox"]):not([type="radio"]) {
+          height: 40px !important;
+          min-height: 40px !important;
+          max-height: 40px !important;
+          width: auto !important;
+          min-width: 40px !important;
+          max-width: none !important;
+          box-sizing: border-box !important;
+          padding-top: 0 !important;
+          padding-bottom: 0 !important;
+          line-height: 1.2 !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          flex: 0 0 auto !important;
+        }
+        .report-viewer-toolbar .rv-format-btn,
+        .report-viewer-toolbar #rv-btn-orient-portrait,
+        .report-viewer-toolbar #rv-btn-orient-landscape,
+        .report-viewer-toolbar #rv-btn-size-a4,
+        .report-viewer-toolbar #rv-btn-size-a3,
+        .report-viewer-toolbar #rv-btn-zoom-out,
+        .report-viewer-toolbar #rv-btn-zoom-in,
+        .report-viewer-toolbar #rv-btn-save-preset,
+        .report-viewer-toolbar #rv-btn-reset-preset {
+          height: 40px !important;
+          min-height: 40px !important;
+          max-height: 40px !important;
+          width: auto !important;
+          min-width: 40px !important;
+          max-width: none !important;
+          box-sizing: border-box !important;
+          padding-top: 0 !important;
+          padding-bottom: 0 !important;
+          line-height: 1.2 !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          flex: 0 0 auto !important;
+        }
+        /* Icon-only actions are square; labels keep their natural width. */
+        .report-viewer-toolbar #rv-btn-undo,
+        .report-viewer-toolbar #rv-btn-redo,
+        .report-viewer-toolbar #rv-btn-bold,
+        .report-viewer-toolbar #rv-btn-italic,
+        .report-viewer-toolbar #rv-btn-nudge-x-toggle,
+        .report-viewer-toolbar #rv-btn-nudge-y-toggle,
+        .report-viewer-toolbar #rv-btn-zoom-out,
+        .report-viewer-toolbar #rv-btn-zoom-in,
+        .report-viewer-toolbar #rv-btn-reset-preset,
+        .report-viewer-header #rv-btn-close {
+          width: 40px !important;
+          min-width: 40px !important;
+          max-width: 40px !important;
+          padding-left: 0 !important;
+          padding-right: 0 !important;
+        }
+        .report-viewer-toolbar #rv-font-family,
+        .report-viewer-toolbar #rv-font-size-container,
+        .report-viewer-toolbar #rv-zoom-controls,
+        .report-viewer-toolbar #rv-btn-undo,
+        .report-viewer-toolbar #rv-btn-align-left,
+        .report-viewer-toolbar #rv-btn-orient-portrait,
+        .report-viewer-toolbar #rv-btn-size-a4 {
+          height: 40px !important;
+          min-height: 40px !important;
+          max-height: 40px !important;
+          box-sizing: border-box !important;
+        }
+        .report-viewer-toolbar #rv-btn-align-left,
+        .report-viewer-toolbar #rv-btn-align-center,
+        .report-viewer-toolbar #rv-btn-align-right,
+        .report-viewer-toolbar #rv-btn-align-justify {
+          width: 40px !important;
+          min-width: 40px !important;
+          max-width: 40px !important;
+          padding-left: 0 !important;
+          padding-right: 0 !important;
+        }
+        .report-viewer-toolbar #rv-font-family {
+          width: auto !important;
+          min-width: 145px !important;
+          max-width: 220px !important;
+          padding-left: 10px !important;
+          padding-right: 24px !important;
+        }
+        .report-viewer-toolbar #rv-font-size-container > button {
+          height: 38px !important;
+          min-height: 38px !important;
+          max-height: 38px !important;
+        }
+        .report-viewer-toolbar #rv-tb-font-size-input {
+          height: 36px !important;
+          min-height: 36px !important;
+          max-height: 36px !important;
+        }
+        .report-viewer-toolbar #rv-btn-zoom-out,
+        .report-viewer-toolbar #rv-btn-zoom-in {
+          height: 36px !important;
+          min-height: 36px !important;
+          max-height: 36px !important;
+        }
         /* Strict Header Controls Height Normalization (Strictly 32px / h-8 = Print Button) */
         .report-viewer-header select,
         .report-viewer-header input:not([type="checkbox"]):not([type="radio"]),
