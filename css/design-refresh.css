@@ -168,18 +168,18 @@ body {
 }
 #sidebar-container .sidebar-nav a:hover,
 #sidebar-container .sidebar-nav button:hover {
-  background: var(--primary-soft);
-  color: var(--text-strong);
+  background: color-mix(in srgb, var(--main-btn-color, var(--primary)) 14%, var(--bg-surface)) !important;
+  color: var(--text-strong) !important;
 }
 #sidebar-container .sidebar-nav .active,
 #sidebar-container .sidebar-nav [aria-current="page"] {
-  background: var(--bg-surface);
-  color: var(--text-strong);
+  background: color-mix(in srgb, var(--main-btn-color, var(--primary)) 18%, var(--bg-surface)) !important;
+  color: var(--text-strong) !important;
   box-shadow: var(--shadow-pop);
 }
 #sidebar-container .sidebar-nav .active svg,
 #sidebar-container .sidebar-nav [aria-current="page"] svg {
-  color: var(--brand-accent);
+  color: var(--main-btn-color, var(--brand-primary)) !important;
 }
 #topbar-container > header {
   min-height: 64px;
@@ -627,4 +627,10 @@ html body [data-sonner-toaster] {
 }
 #topbar-container > header {
   border-bottom-color: var(--border) !important;
+}
+
+
+/* Toasts dismiss automatically without a floating close control. */
+html body [data-sonner-toast] [data-close-button] {
+  display: none !important;
 }
