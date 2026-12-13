@@ -80,6 +80,11 @@ class SchoolApp {
       });
       this.loginPage.render();
     }
+    this.hideStartupLoader();
+  }
+
+  hideStartupLoader() {
+    document.getElementById('app-startup-loader')?.classList.add('is-hidden');
   }
 
   async showAppShell() {
@@ -145,6 +150,9 @@ class SchoolApp {
         this.router?.handleRoute();
       }
     }
+
+    // The initial route has already replaced the page area with its own loader.
+    this.hideStartupLoader();
   }
 }
 
