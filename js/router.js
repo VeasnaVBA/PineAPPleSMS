@@ -94,10 +94,10 @@ export class Router {
     const rawHash = window.location.hash.replace('#', '').trim();
     const [baseRoute] = rawHash.split('?');
 
-    // Clear the previous page immediately while the Students route and its data load.
-    if (baseRoute === 'students' && this.currentRoute !== 'students') {
+    // Replace the previous page immediately while any new route and its data load.
+    if (routes[baseRoute] && baseRoute !== this.currentRoute) {
       const isKm = i18n.getLocale() === 'km';
-      renderLoadingSpinner(this.container, isKm ? 'កំពុងផ្ទុកទំព័រសិស្ស...' : 'Loading students...');
+      renderLoadingSpinner(this.container, isKm ? 'កំពុងផ្ទុកទំព័រ...' : 'Loading page...');
     }
 
     const currentUser = authService.getCurrentUser();
