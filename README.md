@@ -1,65 +1,62 @@
-# PineAPPleSMS — Per-User Google Sheets + Vercel Serverless Setup
+# PineAPPleSMS — Google Sheets through Apps Script
 
-All modules read and write directly to **Google Sheets** via Vercel Serverless API routes (`/api/*`). No `localStorage`, `sessionStorage`, or `IndexedDB` is used for app data.
+PineAPPleSMS keeps Google Sheets as its database. The app's backend talks to a small Google Apps Script web app, and that script reads and writes the Sheets and Drive files as the Google account that deployed it. The bridge token stays on the backend; it must never be placed in browser code or committed.
 
-- **Central Admin Sheet (`SHEET_ID`):** Stores `Users` (with each user's `sheetId`) and `ActivityLogs`.
-- **Per-User Database Sheets:** Each user account (`DIRECTOR`, `TEACHER`, `OFFICER`) stores their own `Schools`, `Teachers`, `Classes`, `Groups`, `Subjects`, `Students`, `RegistrationQueue`, `Attendance`, `Scores`, `AcademicYears`, `Settings`, `CardSettings`, and `ReportSettings` in their own Google Sheet (`sheetId`).
+## 1. Create the Apps Script bridge
 
----
+1. Open [script.google.com](https://script.google.com/) and create a new project.
+2. In this repository, open `apps-script/Code.gs`, copy all of its code, and paste it into the Apps Script editor.
+3. Generate a private token in Command Prompt with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Keep the output private.
+4. In the Apps Script project settings, add a **Script property**:
+   - Name: `BRIDGE_TOKEN`
+   - Value: the private token you generated.
+5. Save the script. Use **Deploy > New deployment > Web app**:
+   - **Execute as:** Me
+   - **Who has access:** Anyone
+6. Deploy and approve the Google Sheets and Drive access prompts. Copy the web app URL ending in `/exec`.
 
-## 1. Create a Google Cloud Service Account & Enable APIs
+The public web app URL alone cannot access your data. The bridge checks the private token on every POST request. Keep that token secret.
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/).
-2. Create or select a project.
-3. Go to **APIs & Services > Library** and enable:
-   - **Google Sheets API**
-   - **Google Drive API**
-4. Go to **APIs & Services > Credentials > Create Credentials > Service Account**.
-5. Open the Service Account > **Keys** > **Add Key > Create new key > JSON** and download it.
-6. Note from the JSON file:
-   - `client_email` → `GOOGLE_CLIENT_EMAIL`
-   - `private_key` → `GOOGLE_PRIVATE_KEY`
+## 2. Give the script access to your Sheets
 
----
+The Apps Script runs as the Google account that deploys it. Make sure that account can edit the central spreadsheet and any existing per-user spreadsheets. If you use `DRIVE_FOLDER_ID`, make sure the same account can access that folder.
 
-## 2. Set Up Google Drive (`veasnawbforwork@gmail.com`)
+## 3. Configure the app
 
-1. Sign in to Google Drive with `veasnawbforwork@gmail.com`.
-2. Create your **Central Admin Sheet** (e.g. `SchoolSystem_AdminData`), copy its **Spreadsheet ID** from the URL (`https://docs.google.com/spreadsheets/d/<SHEET_ID>/edit`), and share it with `GOOGLE_CLIENT_EMAIL` as **Editor**.
-3. *(Optional)* Create a folder in Drive (e.g. `PineAPPleSMS Workspaces`), share it with `GOOGLE_CLIENT_EMAIL` as **Editor**, and copy its folder ID (`DRIVE_FOLDER_ID`).
+Set these environment variables in Vercel (**Project Settings > Environment Variables**) and in the local `.env` file:
 
----
+| Variable | What to enter |
+| --- | --- |
+| `APPS_SCRIPT_BRIDGE_URL` | The deployed Apps Script URL ending in `/exec` |
+| `APPS_SCRIPT_BRIDGE_TOKEN` | The same private value as the Apps Script `BRIDGE_TOKEN` property |
+| `SHEET_ID` | ID of the central admin Google Sheet |
+| `AUTH_SECRET` | A long random value used to sign app login cookies |
+| `OWNER_GMAIL` | Optional email address to share newly created workspace sheets with |
+| `DRIVE_FOLDER_ID` | Optional Drive folder ID for newly created workspace sheets |
 
-## 3. Configure Environment Variables in Vercel
+Remove the old `GOOGLE_CLIENT_EMAIL` and `GOOGLE_PRIVATE_KEY` variables from Vercel and the local `.env`; the new backend does not use them. After changing Vercel variables, redeploy the app. Restart `node server.js` after changing local `.env`.
 
-In your Vercel project (**Settings > Environment Variables**), add:
+For local use, install dependencies once, then run the API-enabled server from the project folder:
 
-| Variable | Value |
-| :--- | :--- |
-| `GOOGLE_CLIENT_EMAIL` | Service account email (`...@...iam.gserviceaccount.com`) |
-| `GOOGLE_PRIVATE_KEY` | Full private key from JSON |
-| `SHEET_ID` | Central Admin Spreadsheet ID |
-| `AUTH_SECRET` | Long random secret string for signing JWT cookies |
-| `OWNER_GMAIL` | `veasnawbforwork@gmail.com` |
-| `DRIVE_FOLDER_ID` | *(Optional)* Drive folder ID for auto-created workspace sheets |
-
----
-
-## 4. Initialize Central Sheet & First Admin User
-
-Run once from your terminal (with `.env` or env vars set):
-
-```bash
+```cmd
 npm install
+node server.js
+```
+
+Open [http://localhost:3000](http://localhost:3000). The static-only `npm run serve` command does not provide the API routes needed for login or Sheets access.
+
+## 4. Initialize the central spreadsheet
+
+After configuring the bridge URL, token, and `SHEET_ID`, run:
+
+```cmd
 node scripts/init-sheets.mjs
 ```
 
-This creates the central tabs and seeds the first `ADMIN` user (`admin` / `admin123` by default).
+This creates missing tabs and headers, and seeds a default admin only if the Users tab is empty. It does not replace existing users. Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` before running if you want different initial credentials.
 
----
+## Security note
 
-## 5. Giving Each User Account Their Own Database Sheet
+If you are switching from a service account, revoke its old key and remove its access to the Google Sheet after the bridge is working. Never reuse or post exposed credentials. Keep the bridge token only in Apps Script Script Properties, Vercel server environment variables, and the local ignored `.env`.
 
-When you create a user in the **Users** page:
-- **Automatic (Shared Drive / Workspace):** Leave **User Database Google Sheet ID** blank; the backend attempts to create `SchoolWorkspace_<username>` in Drive, share it with `veasnawbforwork@gmail.com`, and initialize all 13 tabs.
-- **Personal Gmail (`veasnawbforwork@gmail.com`):** Because Google Service Accounts have 0 GB personal Drive quota on standard `@gmail.com` accounts, create a blank Google Sheet in `veasnawbforwork@gmail.com` (e.g. `SchoolWorkspace_director1`), share it with `GOOGLE_CLIENT_EMAIL` as **Editor**, and paste its Sheet URL or ID into the **User Database Google Sheet ID** field when creating/editing the user. All 13 tabs & headers will be initialized automatically!
+Apps Script has daily quotas. If your school reaches a quota, requests may fail until the quota resets. See Google's [Apps Script quota guide](https://developers.google.com/apps-script/guides/services/quotas).
