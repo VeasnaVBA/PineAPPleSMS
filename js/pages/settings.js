@@ -74,7 +74,7 @@ export const SettingsPage = {
             <p class="text-xs text-muted-foreground">${t('settings.appearanceDesc')}</p>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 pt-1">
             <!-- Light -->
             <button data-theme-choice="light" class="theme-choice-btn flex items-center justify-between p-4 rounded-lg border text-left transition-all ${currentTheme === 'light' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-muted/50'}">
               <div class="flex items-center gap-3">
@@ -101,6 +101,20 @@ export const SettingsPage = {
                 </div>
               </div>
               <span class="check-icon ${currentTheme === 'dark' ? 'text-primary' : 'hidden'}">${getIcon('check', 'w-4 h-4')}</span>
+            </button>
+
+            <!-- Liquid Glass -->
+            <button data-theme-choice="glass" class="theme-choice-btn flex items-center justify-between p-4 rounded-lg border text-left transition-all ${currentTheme === 'glass' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-muted/50'}">
+              <div class="flex items-center gap-3">
+                <div class="glass-sample">
+                  
+                </div>
+                <div>
+                  <p class="text-sm font-medium text-foreground">Liquid Glass</p>
+                  <p class="text-xs text-muted-foreground">${currentLocale === 'km' ? 'ផ្ទៃកញ្ចក់ថ្លា' : 'Translucent surfaces'}</p>
+                </div>
+              </div>
+              <span class="check-icon ${currentTheme === 'glass' ? 'text-primary' : 'hidden'}">${getIcon('check', 'w-4 h-4')}</span>
             </button>
 
             <!-- System -->
@@ -548,7 +562,7 @@ export const SettingsPage = {
         themeService.setTheme(theme);
         this.queueSettingsSync();
         this.render(container);
-        toast.success(`Theme updated to ${theme}`);
+        toast.success(theme === 'glass' ? (currentLocale === 'km' ? 'បានប្តូរទៅ Liquid Glass' : 'Switched to Liquid Glass') : `Theme updated to ${theme}`);
       });
     });
 
