@@ -93,6 +93,13 @@ export class Router {
   async handleRoute() {
     const rawHash = window.location.hash.replace('#', '').trim();
     const [baseRoute] = rawHash.split('?');
+
+    // Clear the previous page immediately while the Students route and its data load.
+    if (baseRoute === 'students' && this.currentRoute !== 'students') {
+      const isKm = i18n.getLocale() === 'km';
+      renderLoadingSpinner(this.container, isKm ? 'កំពុងផ្ទុកទំព័រសិស្ស...' : 'Loading students...');
+    }
+
     const currentUser = authService.getCurrentUser();
     const cleanRole = (currentUser?.role || '').trim().toUpperCase();
     let defaultRoute = 'dashboard';
