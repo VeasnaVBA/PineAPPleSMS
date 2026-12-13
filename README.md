@@ -6,13 +6,14 @@ PineAPPleSMS keeps Google Sheets as its database. The app's backend talks to a s
 
 1. Open [script.google.com](https://script.google.com/) and create a new project.
 2. In this repository, open `apps-script/Code.gs`, copy all of its code, and paste it into the Apps Script editor.
-3. In the Apps Script project settings, add a **Script property**:
+3. Generate a private token in Command Prompt with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Keep the output private.
+4. In the Apps Script project settings, add a **Script property**:
    - Name: `BRIDGE_TOKEN`
-   - Value: a private random value of at least 32 characters.
-4. Save the script. Use **Deploy > New deployment > Web app**:
+   - Value: the private token you generated.
+5. Save the script. Use **Deploy > New deployment > Web app**:
    - **Execute as:** Me
    - **Who has access:** Anyone
-5. Deploy and approve the Google Sheets and Drive access prompts. Copy the web app URL ending in `/exec`.
+6. Deploy and approve the Google Sheets and Drive access prompts. Copy the web app URL ending in `/exec`.
 
 The public web app URL alone cannot access your data. The bridge checks the private token on every POST request. Keep that token secret.
 
@@ -33,7 +34,7 @@ Set these environment variables in Vercel (**Project Settings > Environment Vari
 | `OWNER_GMAIL` | Optional email address to share newly created workspace sheets with |
 | `DRIVE_FOLDER_ID` | Optional Drive folder ID for newly created workspace sheets |
 
-Remove the old `GOOGLE_CLIENT_EMAIL` and `GOOGLE_PRIVATE_KEY` variables from Vercel and the local `.env`; the new backend does not use them.
+Remove the old `GOOGLE_CLIENT_EMAIL` and `GOOGLE_PRIVATE_KEY` variables from Vercel and the local `.env`; the new backend does not use them. After changing Vercel variables, redeploy the app. Restart `node server.js` after changing local `.env`.
 
 For local use, install dependencies once, then run the API-enabled server from the project folder:
 
@@ -56,6 +57,6 @@ This creates missing tabs and headers, and seeds a default admin only if the Use
 
 ## Security note
 
-A service account private key was shared during troubleshooting. Remove that service account from the Google Sheet's **Share** list to block its access if you cannot revoke the key in Cloud Console. Do not reuse or post the old key. The Apps Script bridge uses a separate private token; keep it only in Apps Script Script Properties, Vercel server environment variables, and the local ignored `.env`.
+If you are switching from a service account, revoke its old key and remove its access to the Google Sheet after the bridge is working. Never reuse or post exposed credentials. Keep the bridge token only in Apps Script Script Properties, Vercel server environment variables, and the local ignored `.env`.
 
 Apps Script has daily quotas. If your school reaches a quota, requests may fail until the quota resets. See Google's [Apps Script quota guide](https://developers.google.com/apps-script/guides/services/quotas).
