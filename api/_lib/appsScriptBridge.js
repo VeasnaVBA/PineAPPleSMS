@@ -19,7 +19,7 @@ async function invokeBridge(operation, params = {}) {
   try {
     response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       body: JSON.stringify({ token, operation, params })
     });
   } catch (err) {
@@ -31,7 +31,17 @@ async function invokeBridge(operation, params = {}) {
   try {
     result = JSON.parse(text);
   } catch {
-    throw new Error('Apps Script bridge returned an invalid response. Check its deployment URL.');
+    let reason = 'Google did not return JSON';
+    if (/you do not have permission|authorization is required|access denied|PERMISSION_DENIED/i.test(text)) {
+      reason = 'Google reported a permission or authorization error';
+    } else if (/script function not found|script completed but did not return/i.test(text)) {
+      reason = 'Google reported a script entry point error';
+    } else if (/unable to open the file|file you have requested does not exist/i.test(text)) {
+      reason = 'Google could not open the web app response';
+    }
+
+    // The HTML error page can contain request or spreadsheet details.
+    throw new Error(`Apps Script bridge failed (HTTP ${response.status}): ${reason}.`);
   }
 
   if (!response.ok || result.ok !== true) {
