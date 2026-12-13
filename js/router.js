@@ -45,7 +45,7 @@ export class Router {
   constructor(contentContainerId, sidebar) {
     this.container = document.getElementById(contentContainerId);
     this.sidebar = sidebar;
-    this.currentRoute = 'dashboard';
+    this.currentRoute = ''; // Empty until the first route loads so the initial page also shows its loader.
     this.currentRawHash = '';
     this._refreshDebounce = null;
 
