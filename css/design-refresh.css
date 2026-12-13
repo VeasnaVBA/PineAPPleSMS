@@ -802,3 +802,41 @@ html body [data-sonner-toast] [data-close-button] {
     background: white !important;
   }
 }
+
+/* Refined pill toggles in the Liquid Glass report toolbar. */
+.liquid-glass .report-viewer-toolbar div:has(> #rv-btn-orient-portrait),
+.liquid-glass .report-viewer-toolbar div:has(> #rv-btn-size-a4) {
+  height: 40px !important;
+  min-height: 40px !important;
+  max-height: 40px !important;
+  padding: 3px !important;
+  gap: 2px !important;
+  border-radius: 999px !important;
+  background: #ffffff8c !important;
+  border: 1px solid #ffffffd9 !important;
+  box-shadow: inset 0 1px 2px #ffffffd9, 0 3px 10px #274f8712 !important;
+}
+.liquid-glass .report-viewer-toolbar :is(#rv-btn-orient-portrait,#rv-btn-orient-landscape,#rv-btn-size-a4,#rv-btn-size-a3) {
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--text-body) !important;
+  box-shadow: none !important;
+  white-space: nowrap;
+}
+.liquid-glass .report-viewer-toolbar :is(#rv-btn-orient-portrait,#rv-btn-orient-landscape,#rv-btn-size-a4,#rv-btn-size-a3).bg-primary {
+  background: color-mix(in srgb, var(--main-btn-color, var(--primary)) 16%, #ffffff) !important;
+  background-image: none !important;
+  color: var(--main-btn-color, var(--primary)) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--main-btn-color, var(--primary)) 22%, transparent) !important;
+  font-weight: 700 !important;
+}
+.liquid-glass .report-viewer-toolbar :is(#rv-btn-orient-portrait,#rv-btn-orient-landscape,#rv-btn-size-a4,#rv-btn-size-a3):hover:not(.bg-primary) {
+  background: #ffffffb8 !important;
+  color: var(--text-strong) !important;
+}
