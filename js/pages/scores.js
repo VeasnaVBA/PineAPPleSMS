@@ -27,7 +27,7 @@ import { SchoolService } from '../services/schoolService.js';
 import { authService } from '../services/authService.js';
 import { db } from '../database/db.js';
 import { Modal } from '../components/modal.js';
-import { ReportViewer } from '../components/reportViewer.js';
+import { ReportViewer } from '../components/reportViewer.js?v=3.2.01';
 import { toast } from '../components/toast.js';
 import { i18n, t } from '../i18n/i18n.js';
 import { getIcon } from '../components/icons.js';

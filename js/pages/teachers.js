@@ -2,7 +2,7 @@ import { TeacherService } from '../services/teacherService.js';
 import { ExcelExportService } from '../services/excelExportService.js';
 import { TeacherFormModal } from '../components/teacherFormModal.js';
 import { TeacherCvTemplate } from '../components/teacherCvTemplate.js';
-import { ReportViewer } from '../components/reportViewer.js';
+import { ReportViewer } from '../components/reportViewer.js?v=3.2.01';
 import { photoService } from '../services/photoService.js';
 import { authService } from '../services/authService.js';
 import { Modal } from '../components/modal.js';

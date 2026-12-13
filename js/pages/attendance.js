@@ -17,7 +17,7 @@ import { i18n, t } from '../i18n/i18n.js';
 import { toast } from '../components/toast.js';
 import { getIcon } from '../components/icons.js';
 import { Modal } from '../components/modal.js';
-import { ReportViewer } from '../components/reportViewer.js';
+import { ReportViewer } from '../components/reportViewer.js?v=3.2.01';
 import { syncStateManager } from '../services/syncStateManager.js';
 import {
   getMonthKhmerCalendarMap,
