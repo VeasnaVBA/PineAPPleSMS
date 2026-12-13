@@ -455,6 +455,7 @@ export class ReportViewer {
         .report-viewer-toolbar #rv-btn-redo,
         .report-viewer-toolbar #rv-btn-bold,
         .report-viewer-toolbar #rv-btn-italic,
+        .report-viewer-toolbar label[for="rv-color-picker"],
         .report-viewer-toolbar #rv-btn-nudge-x-toggle,
         .report-viewer-toolbar #rv-btn-nudge-y-toggle,
         .report-viewer-toolbar #rv-btn-zoom-out,
@@ -505,6 +506,15 @@ export class ReportViewer {
           height: 36px !important;
           min-height: 36px !important;
           max-height: 36px !important;
+        }
+        .report-viewer-toolbar div:has(> #rv-btn-undo),
+        .report-viewer-toolbar div:has(> #rv-btn-align-left),
+        .report-viewer-toolbar div:has(> #rv-btn-orient-portrait),
+        .report-viewer-toolbar div:has(> #rv-btn-size-a4) {
+          height: 40px !important;
+          min-height: 40px !important;
+          max-height: 40px !important;
+          box-sizing: border-box !important;
         }
         .report-viewer-toolbar #rv-btn-zoom-out,
         .report-viewer-toolbar #rv-btn-zoom-in {
