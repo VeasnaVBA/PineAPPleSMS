@@ -1,5 +1,5 @@
 /**
- * Theme Service: handles Light & Dark modes and Dynamic Main Button Colors
+ * Theme Service: handles Light, Dark & Liquid Glass modes and Dynamic Main Button Colors
  * Supports persistence in localStorage, automatic contrast calculation for button readability,
  * and live updates across the application.
  */
@@ -27,6 +27,8 @@ export function getContrastColor(hex) {
   return brightness > 155 ? '#0f172a' : '#ffffff';
 }
 
+const themes = ['light', 'dark', 'glass'];
+
 class ThemeService {
   constructor() {
     let saved = 'light';
@@ -37,7 +39,7 @@ class ThemeService {
         savedPrimary = localStorage.getItem('main_btn_color') || localStorage.getItem('school_app_primary_color') || null;
       }
     } catch (_) {}
-    if (saved !== 'dark' && saved !== 'light') {
+    if (!themes.includes(saved)) {
       saved = 'light';
     }
     this.theme = saved;
@@ -56,7 +58,7 @@ class ThemeService {
         db.get('settings', 'theme').catch(() => null),
         db.get('settings', 'primaryColor').catch(() => null)
       ]);
-      if (savedTheme?.value && (savedTheme.value === 'dark' || savedTheme.value === 'light')) {
+      if (savedTheme?.value && themes.includes(savedTheme.value)) {
         if (this.theme !== savedTheme.value) {
           this.setTheme(savedTheme.value, { skipSync: true });
         }
@@ -78,7 +80,7 @@ class ThemeService {
   }
 
   setTheme(theme, options = {}) {
-    const cleanTheme = theme === 'dark' ? 'dark' : 'light';
+    const cleanTheme = themes.includes(theme) ? theme : 'light';
     this.theme = cleanTheme;
     try {
       localStorage.setItem('school_theme', cleanTheme);
@@ -109,6 +111,7 @@ class ThemeService {
 
   apply() {
     if (typeof document === 'undefined') return;
+    document.documentElement.classList.toggle('liquid-glass', this.theme === 'glass');
     const isDark = this.theme === 'dark';
     if (isDark) {
       document.documentElement.classList.add('dark');
