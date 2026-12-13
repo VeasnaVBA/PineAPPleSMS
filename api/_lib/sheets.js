@@ -1,17 +1,10 @@
 /**
- * Reusable Google Sheets & Drive Data Layer (googleapis + Service Account)
- * - Uses env vars: GOOGLE_CLIENT_EMAIL, GOOGLE_PRIVATE_KEY, SHEET_ID
- * - Supports per-user spreadsheetId for isolated user databases
- * - Performs one bulk read per request
- * - Generates crypto.randomUUID() for new records
- * - Finds rows by id for update and delete
+ * Google Sheets data layer through the secured Apps Script bridge.
+ * The data model and record operations remain here; Apps Script only provides
+ * the Google Sheets/Drive operations using the deploying Google account.
  */
 const crypto = require('crypto');
-const { google } = require('googleapis');
-
-let cachedAuth = null;
-let cachedSheetsClient = null;
-let cachedDriveClient = null;
+const { getSheetsClient, getDriveClient } = require('./appsScriptBridge');
 
 function getRequiredEnv(name) {
   const val = process.env[name];
@@ -19,34 +12,6 @@ function getRequiredEnv(name) {
     throw new Error(`Missing required environment variable: ${name}`);
   }
   return String(val);
-}
-
-function getGoogleAuth() {
-  if (cachedAuth) return cachedAuth;
-  const clientEmail = getRequiredEnv('GOOGLE_CLIENT_EMAIL').trim();
-  const privateKey = getRequiredEnv('GOOGLE_PRIVATE_KEY').replace(/\\n/g, '\n');
-
-  cachedAuth = new google.auth.JWT({
-    email: clientEmail,
-    key: privateKey,
-    scopes: [
-      'https://www.googleapis.com/auth/spreadsheets',
-      'https://www.googleapis.com/auth/drive'
-    ]
-  });
-  return cachedAuth;
-}
-
-function getSheetsClient() {
-  if (cachedSheetsClient) return cachedSheetsClient;
-  cachedSheetsClient = google.sheets({ version: 'v4', auth: getGoogleAuth() });
-  return cachedSheetsClient;
-}
-
-function getDriveClient() {
-  if (cachedDriveClient) return cachedDriveClient;
-  cachedDriveClient = google.drive({ version: 'v3', auth: getGoogleAuth() });
-  return cachedDriveClient;
 }
 
 function getSheetId() {
