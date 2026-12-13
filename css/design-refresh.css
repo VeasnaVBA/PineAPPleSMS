@@ -171,6 +171,11 @@ body {
   background: color-mix(in srgb, var(--main-btn-color, var(--primary)) 14%, var(--bg-surface)) !important;
   color: var(--text-strong) !important;
 }
+#sidebar-container .sidebar-nav .nav-link:hover,
+#sidebar-container .sidebar-nav .nav-link.bg-accent {
+  background-color: color-mix(in srgb, var(--main-btn-color, var(--primary)) 16%, var(--bg-surface)) !important;
+  color: var(--text-strong) !important;
+}
 #sidebar-container .sidebar-nav .active,
 #sidebar-container .sidebar-nav [aria-current="page"] {
   background: color-mix(in srgb, var(--main-btn-color, var(--primary)) 18%, var(--bg-surface)) !important;
