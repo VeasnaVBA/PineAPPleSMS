@@ -639,3 +639,12 @@ html body [data-sonner-toaster] {
 html body [data-sonner-toast] [data-close-button] {
   display: none !important;
 }
+
+/* Keep the sidebar's vertical divider and header's horizontal dividers identical. */
+#sidebar-container > div {
+  border-right-color: var(--border) !important;
+}
+#sidebar-container .sidebar-header,
+#topbar-container > header {
+  border-bottom-color: var(--border) !important;
+}
