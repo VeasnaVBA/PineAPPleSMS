@@ -186,8 +186,42 @@
   <link rel="stylesheet" href="css/ui-react.bundle.css?v=3.1.41" />
   <link rel="stylesheet" href="css/design-refresh.css?v=6" />
   <link rel="stylesheet" href="css/print.css?v=3.1.41" />
+  <style>
+    #app-startup-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--bg-surface, #fff);
+      color: var(--text-muted, #545877);
+      font: 500 14px/1.5 system-ui, sans-serif;
+    }
+    #app-startup-loader.is-hidden { display: none !important; }
+    #app-startup-loader .startup-spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid rgba(46, 58, 140, .18);
+      border-top-color: var(--primary, #2E3A8C);
+      border-radius: 50%;
+      animation: app-startup-spin .8s linear infinite;
+    }
+    @keyframes app-startup-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      #app-startup-loader .startup-spinner { animation-duration: 2s; }
+    }
+  </style>
 </head>
 <body class="h-full bg-background text-foreground antialiased font-khmer">
+
+  <!-- Visible immediately, while authentication and workspace startup checks run. -->
+  <div id="app-startup-loader" role="status" aria-live="polite">
+    <div class="startup-spinner" aria-hidden="true"></div>
+    <span>Loading PineAPPleSMS...</span>
+  </div>
 
   <!-- Authenticated Application Shell (hidden until user logs in) -->
   <div id="app" class="hidden flex min-h-screen relative overflow-x-hidden">
@@ -213,6 +247,6 @@
   <script src="js/ui-react.bundle.js?v=3.2.06"></script>
 
   <!-- Main JavaScript Module Entrypoint -->
-  <script type="module" src="js/app.js?v=3.2.05"></script>
+  <script type="module" src="js/app.js?v=3.2.06"></script>
 </body>
 </html>
