@@ -46,6 +46,7 @@
     (function() {
       try {
         const theme = localStorage.getItem('school_theme') || 'system';
+        document.documentElement.classList.toggle('liquid-glass', theme === 'glass');
         const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (isDark) document.documentElement.classList.add('dark');
         else document.documentElement.classList.remove('dark');
@@ -184,7 +185,7 @@
   <link rel="stylesheet" href="css/tailwind.css?v=3.1.41" />
   <link rel="stylesheet" href="css/app.css?v=3.1.41" />
   <link rel="stylesheet" href="css/ui-react.bundle.css?v=3.1.41" />
-  <link rel="stylesheet" href="css/design-refresh.css?v=6" />
+  <link rel="stylesheet" href="css/design-refresh.css?v=7" />
   <link rel="stylesheet" href="css/print.css?v=3.1.41" />
   <style>
     #app-startup-loader {
@@ -247,6 +248,6 @@
   <script src="js/ui-react.bundle.js?v=3.2.06"></script>
 
   <!-- Main JavaScript Module Entrypoint -->
-  <script type="module" src="js/app.js?v=3.2.07"></script>
+  <script type="module" src="js/app.js?v=3.2.08"></script>
 </body>
 </html>
