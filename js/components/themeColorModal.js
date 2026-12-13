@@ -23,7 +23,7 @@ export const ThemeColorModal = {
     overlay.className = 'fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in select-none';
 
     overlay.innerHTML = `
-      <div class="bg-card text-card-foreground border border-border w-full max-w-md rounded-xl shadow-2xl overflow-hidden animate-scale-up" role="dialog" aria-modal="true">
+      <div class="bg-card text-card-foreground border border-border w-full max-w-md rounded-xl shadow-2xl max-h-[92dvh] overflow-y-auto animate-scale-up" role="dialog" aria-modal="true">
         <!-- Header -->
         <div class="px-5 py-4 border-b border-border flex items-center justify-between">
           <div class="flex items-center gap-2.5">
@@ -49,6 +49,13 @@ export const ThemeColorModal = {
 
         <!-- Body -->
         <div class="p-5 space-y-5">
+          <button type="button" id="glass-choice" class="flex w-full items-center gap-3 rounded-xl border p-3"
+                  aria-pressed="${themeService.getTheme() === 'glass'}">
+            <span class="glass-sample" aria-hidden="true"></span>
+            <span class="font-semibold">Liquid Glass</span>
+            <span class="ml-auto text-xs">${themeService.getTheme() === 'glass'
+              ? (isKm ? 'បិទ' : 'Turn off') : (isKm ? 'បើក' : 'Turn on')}</span>
+          </button>
           <!-- 1. Preset Swatches -->
           <div class="space-y-2">
             <label class="text-xs font-semibold text-foreground uppercase tracking-wider ${isKm ? 'font-khmer' : ''}">
@@ -149,6 +156,11 @@ export const ThemeColorModal = {
 
   bindEvents(overlay) {
     const isKm = i18n.getLocale() === 'km';
+    overlay.querySelector('#glass-choice').addEventListener('click', () => {
+      themeService.setTheme(themeService.getTheme() === 'glass' ? 'light' : 'glass');
+      this.close();
+      if (window.router?.currentRoute === 'settings') window.router.loadRoute('settings', true);
+    });
     const closeBtn = overlay.querySelector('#btn-close-theme-modal');
     const doneBtn = overlay.querySelector('#btn-theme-apply-done');
     const resetBtn = overlay.querySelector('#btn-theme-reset');
