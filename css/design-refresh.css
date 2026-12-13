@@ -840,3 +840,38 @@ html body [data-sonner-toast] [data-close-button] {
   background: #ffffffb8 !important;
   color: var(--text-strong) !important;
 }
+
+/* Keep report orientation and paper size segments fully inside their switches. */
+.report-viewer-toolbar div:has(> #rv-btn-orient-portrait),
+.report-viewer-toolbar div:has(> #rv-btn-size-a4) {
+  display: inline-flex !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  width: max-content !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  max-height: 40px !important;
+  padding: 3px !important;
+  gap: 2px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+.report-viewer-toolbar :is(#rv-btn-orient-portrait,#rv-btn-orient-landscape,#rv-btn-size-a4,#rv-btn-size-a3) {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: max-content !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding: 0 10px !important;
+  box-sizing: border-box !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+}
