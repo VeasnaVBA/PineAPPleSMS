@@ -80,7 +80,7 @@ async function provisionUserWorkspaceSheet({ username, role, sheetId = '' }) {
     return {
       sheetId: '',
       created: false,
-      warning: `Could not auto-create Drive file (${err.message}). Create a Google Sheet in ${DEFAULT_OWNER_GMAIL}, share it with the service account, and paste its Sheet ID in the user's profile.`
+      warning: `Could not auto-create Drive file (${err.message}). Create a Google Sheet accessible to the Apps Script account, then paste its Sheet ID in the user's profile.`
     };
   }
 }
