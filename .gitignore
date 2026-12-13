@@ -23,3 +23,8 @@ yarn-debug.log*
 scratch/
 .DS_Store
 Thumbs.db
+
+# Credentials downloaded from Google Cloud
+service-account*.json
+credentials.json
+*.key.json
