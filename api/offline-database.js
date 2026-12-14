@@ -1,6 +1,19 @@
 const { verifyRequestAuth, sendJson } = require('./_lib/auth');
 const { RESOURCES, getWorkspaceResources } = require('./_lib/resources');
 const { getSheetId, listRecords, batchListRecords } = require('./_lib/sheets');
+const { extractSheetId } = require('./_lib/drive');
+
+function selectTeacherRecords(workspace, user) {
+  const linked = row => row.userId === user.id || row.accountId === user.id;
+  workspace.teachers = workspace.teachers.filter(linked);
+  const profileIds = new Set([user.id, ...workspace.teachers.map(row => row.id)]);
+  workspace.classes = workspace.classes.filter(row => linked(row) || profileIds.has(row.teacherId) ||
+    row.id === user.classId || row.id === user.assignedClassId);
+  const classes = new Set(workspace.classes.map(row => row.id));
+  for (const table of ['students', 'groups', 'registration_queue', 'attendance', 'scores']) {
+    workspace[table] = workspace[table].filter(row => classes.has(row.classId));
+  }
+}
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store');
@@ -14,8 +27,9 @@ module.exports = async function handler(req, res) {
     if (!user || String(user.status || 'ACTIVE').toUpperCase() !== 'ACTIVE') {
       return sendJson(res, 403, { error: 'An active account is required.' });
     }
-    const role = String(user.role).toUpperCase();
-    if (role !== 'ADMIN' && (!user.sheetId || user.sheetId === master)) {
+    const role = String(user.role).trim().toUpperCase();
+    const workspaceId = extractSheetId(user.sheetId) || master;
+    if (role !== 'ADMIN' && role !== 'TEACHER' && workspaceId === master) {
       return sendJson(res, 409, { error: 'Ask an admin to assign your personal workspace sheet before downloading.' });
     }
     if (!/^\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}$/.test(user.passwordHash || '')) {
@@ -24,9 +38,10 @@ module.exports = async function handler(req, res) {
     const configs = getWorkspaceResources().filter(config => config.readRoles.includes(role));
     const preferenceTables = ['settings', 'card_settings', 'report_settings'];
     const [workspace, adminSettings] = await Promise.all([
-      batchListRecords(configs, user.sheetId || master),
+      batchListRecords(configs, workspaceId),
       batchListRecords(preferenceTables.map(key => RESOURCES[key]), master)
     ]);
+    if (role === 'TEACHER' && workspaceId === master) selectTeacherRecords(workspace, user);
     workspace.academicYears = workspace.academic_years;
     delete workspace.academic_years;
     for (const table of preferenceTables) {

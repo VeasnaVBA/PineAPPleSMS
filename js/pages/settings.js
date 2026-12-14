@@ -852,6 +852,10 @@ export const SettingsPage = {
       }
     });
     container.querySelector('#btn-export-full-db')?.addEventListener('click', async () => {
+      if (authService.isTeacher() && getDatabaseMode() === 'online') {
+        download?.click();
+        return;
+      }
       try {
         toast.info('Packaging complete database snapshot...');
         const jsonString = await BackupService.exportFullDatabase();
