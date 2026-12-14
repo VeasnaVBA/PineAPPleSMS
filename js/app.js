@@ -7,7 +7,7 @@ import { themeService } from './services/themeService.js';
 import { fontService } from './services/fontService.js';
 import { i18n } from './i18n/i18n.js';
 import { authService } from './services/authService.js';
-import { permissionService } from './services/permissionService.js?v=3.1.41';
+import { permissionService } from './services/permissionService.js';
 import { WorkspaceSetupService } from './services/workspaceSetupService.js';
 import { Sidebar } from './components/sidebar.js?v=3.1.41';
 import { Topbar } from './components/topbar.js?v=3.0.88';

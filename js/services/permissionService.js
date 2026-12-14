@@ -140,7 +140,10 @@ class PermissionService {
    */
   async load() {
     try {
-      const record = await db.get('settings', 'role_permissions');
+      // The admin manages menu permissions centrally, including for teachers with their own Sheet.
+      const response = await fetch('/api/settings?key=role_permissions', { cache: 'no-store' });
+      if (!response.ok) throw new Error(`Permission lookup failed (HTTP ${response.status})`);
+      const { data: record } = await response.json();
       if (record && record.value) {
         this.customPermissions = record.value;
         if (this.customPermissions.TEACHER) {
@@ -248,11 +251,6 @@ class PermissionService {
       if (routeKey === 'settings') {
         return officerPerms.settings !== false;
       }
-      return false;
-    }
-
-    // Teachers cannot access settings page
-    if (role === 'TEACHER' && routeKey === 'settings') {
       return false;
     }
 

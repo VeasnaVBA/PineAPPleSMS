@@ -116,6 +116,11 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 403, { error: `Forbidden: ${userRole} cannot read ${resourceName}.` });
     }
     try {
+      if (resourceName === 'settings' && extractQueryParam(req, 'key') === 'role_permissions') {
+        const settings = await listRecords(config, getSheetId());
+        const record = settings.find((item) => item.key === 'role_permissions');
+        return sendJson(res, 200, { data: record || null });
+      }
       const records = await listRecords(config, targetSheetId);
       const data = records.map((r) => sanitizeRecord(resourceName, r));
       return sendJson(res, 200, { data });
