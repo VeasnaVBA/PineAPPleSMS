@@ -924,9 +924,14 @@ textarea {
   min-height: var(--component-height-field, 40px) !important;
 }
 
-/* Keep sidebar hover and active menu highlights square in every theme. */
-#sidebar-container .sidebar-nav .nav-link {
-  border-radius: 0 !important;
+/* Keep collapsed sidebar menu targets square, including their full hover area. */
+#sidebar-container.collapsed .sidebar-nav .nav-link {
+  box-sizing: border-box;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
 }
 
 .appearance-panel { container-type: inline-size; }
