@@ -903,7 +903,7 @@ div.bg-card.border:not(.rounded-full),
 }
 
 /* User-configurable heights for interactive controls. */
-button:not(.rounded-full):not(.preset-color-swatch):not(.settings-color-swatch),
+button:not(.rounded-full):not(.preset-color-swatch):not(.settings-color-swatch):not(.theme-choice-btn),
 [role="button"]:not(.rounded-full),
 .btn-primary:not(.rounded-full),
 .btn-outline:not(.rounded-full) {
@@ -922,4 +922,30 @@ textarea {
 textarea {
   height: auto !important;
   min-height: var(--component-height-field, 40px) !important;
+}
+
+.appearance-panel { container-type: inline-size; }
+.appearance-choices {
+  display: grid;
+  gap: .75rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+@container (min-width: 30rem) {
+  .appearance-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.appearance-choices .theme-choice-btn {
+  height: auto !important;
+  min-height: max(4.5rem, var(--component-height-button, 40px));
+  max-height: none !important;
+  gap: .75rem;
+  white-space: normal;
+}
+.appearance-choices .theme-choice-btn p { line-height: 1.6; }
+.appearance-choices .theme-choice-btn > div > :first-child,
+.appearance-choices .check-icon { flex-shrink: 0; }
+.appearance-panel .settings-color-swatch {
+  width: 2.25rem !important;
+  height: 2.25rem !important;
+  min-height: 0 !important;
+  padding: 0 !important;
 }

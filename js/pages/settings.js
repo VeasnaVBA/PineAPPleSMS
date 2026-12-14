@@ -68,43 +68,43 @@ export const SettingsPage = {
         ` : ''}
 
         <!-- 1. Appearance / Theme Section -->
-        <div class="p-6 rounded-xl border border-border bg-card shadow-sm space-y-5">
+        <div class="appearance-panel p-6 rounded-xl border border-border bg-card shadow-sm space-y-5">
           <div>
             <h3 class="text-base font-semibold text-foreground tracking-tight">${t('settings.appearance')}</h3>
             <p class="text-xs text-muted-foreground">${t('settings.appearanceDesc')}</p>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 pt-1">
+          <div class="appearance-choices">
             <!-- Light -->
-            <button data-theme-choice="light" class="theme-choice-btn flex items-center justify-between p-4 rounded-lg border text-left transition-all ${currentTheme === 'light' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-muted/50'}">
+            <button data-theme-choice="light" aria-pressed="${currentTheme === 'light'}" class="theme-choice-btn flex items-center justify-between p-4 rounded-lg border text-left transition-all ${currentTheme === 'light' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-muted/50'}">
               <div class="flex items-center gap-3">
                 <div class="p-2 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400">
                   ${getIcon('sun', 'w-5 h-5')}
                 </div>
                 <div>
                   <p class="text-sm font-medium text-foreground">${t('settings.themeLight')}</p>
-                  <p class="text-xs text-muted-foreground">Standard day theme</p>
+                  <p class="text-xs text-muted-foreground">${currentLocale === 'km' ? 'ផ្ទៃភ្លឺ' : 'Light background'}</p>
                 </div>
               </div>
               <span class="check-icon ${currentTheme === 'light' ? 'text-primary' : 'hidden'}">${getIcon('check', 'w-4 h-4')}</span>
             </button>
 
             <!-- Dark -->
-            <button data-theme-choice="dark" class="theme-choice-btn flex items-center justify-between p-4 rounded-lg border text-left transition-all ${currentTheme === 'dark' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-muted/50'}">
+            <button data-theme-choice="dark" aria-pressed="${currentTheme === 'dark'}" class="theme-choice-btn flex items-center justify-between p-4 rounded-lg border text-left transition-all ${currentTheme === 'dark' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-muted/50'}">
               <div class="flex items-center gap-3">
                 <div class="p-2 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
                   ${getIcon('moon', 'w-5 h-5')}
                 </div>
                 <div>
                   <p class="text-sm font-medium text-foreground">${t('settings.themeDark')}</p>
-                  <p class="text-xs text-muted-foreground">Obsidian night theme</p>
+                  <p class="text-xs text-muted-foreground">${currentLocale === 'km' ? 'ផ្ទៃងងឹត' : 'Dark background'}</p>
                 </div>
               </div>
               <span class="check-icon ${currentTheme === 'dark' ? 'text-primary' : 'hidden'}">${getIcon('check', 'w-4 h-4')}</span>
             </button>
 
             <!-- Liquid Glass -->
-            <button data-theme-choice="glass" class="theme-choice-btn flex items-center justify-between p-4 rounded-lg border text-left transition-all ${currentTheme === 'glass' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-muted/50'}">
+            <button data-theme-choice="glass" aria-pressed="${currentTheme === 'glass'}" class="theme-choice-btn flex items-center justify-between p-4 rounded-lg border text-left transition-all ${currentTheme === 'glass' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-muted/50'}">
               <div class="flex items-center gap-3">
                 <div class="glass-sample">
                   
@@ -118,14 +118,14 @@ export const SettingsPage = {
             </button>
 
             <!-- System -->
-            <button data-theme-choice="system" class="theme-choice-btn flex items-center justify-between p-4 rounded-lg border text-left transition-all ${currentTheme === 'system' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-muted/50'}">
+            <button data-theme-choice="system" aria-pressed="${currentTheme === 'system'}" class="theme-choice-btn flex items-center justify-between p-4 rounded-lg border text-left transition-all ${currentTheme === 'system' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-muted/50'}">
               <div class="flex items-center gap-3">
                 <div class="p-2 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400">
                   ${getIcon('laptop', 'w-5 h-5')}
                 </div>
                 <div>
                   <p class="text-sm font-medium text-foreground">${t('settings.themeSystem')}</p>
-                  <p class="text-xs text-muted-foreground">OS synchronized</p>
+                  <p class="text-xs text-muted-foreground">${currentLocale === 'km' ? 'តាមឧបករណ៍' : 'Follow device'}</p>
                 </div>
               </div>
               <span class="check-icon ${currentTheme === 'system' ? 'text-primary' : 'hidden'}">${getIcon('check', 'w-4 h-4')}</span>
@@ -134,7 +134,7 @@ export const SettingsPage = {
 
           <!-- Primary Theme Color Customizer -->
           <div class="pt-4 border-t border-border/60 space-y-3">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h4 class="text-xs font-semibold text-foreground tracking-tight">${t('theme.colorTitle')}</h4>
                 <p class="text-[11px] text-muted-foreground">${t('theme.colorSubtitle')}</p>
@@ -151,7 +151,7 @@ export const SettingsPage = {
                 return `
                   <button type="button"
                           class="settings-color-swatch w-9 h-9 rounded-lg flex items-center justify-center transition-all shadow-xs cursor-pointer border ${isSelected ? 'ring-2 ring-offset-2 ring-primary ring-offset-background scale-105 border-foreground' : 'border-border/60 hover:scale-105'}"
-                          data-hex="${c.hex}"
+                          data-hex="${c.hex}" aria-pressed="${isSelected}" aria-label="${currentLocale === 'km' ? c.nameKm : c.name}"
                           title="${currentLocale === 'km' ? c.nameKm : c.name}"
                           style="background-color: ${c.hex};">
                     ${isSelected ? `<span class="text-white drop-shadow-md">${getIcon('check', 'w-3.5 h-3.5')}</span>` : ''}
