@@ -4603,6 +4603,7 @@ export const ScoresPage = {
     let selectedYear = this.state.activeYear || (typeof academicYears[0] === 'string' ? academicYears[0] : (academicYears[0]?.name || '2025–2026'));
     let selectedPeriod = this.state.selectedPeriod || 'November';
     let selectedReportDate = new Date();
+    let showHonorPhotos = true;
     let currentClassName = '';
 
     const periods = ScoreService.getEvaluationPeriods();
@@ -4856,6 +4857,15 @@ export const ScoresPage = {
 
         controlsContainer.className = 'flex items-center gap-2 sm:gap-3 flex-wrap font-khmer';
         controlsContainer.innerHTML = `
+          <!-- Honor Roll Version -->
+          <div class="flex items-center gap-1.5 text-xs font-khmer">
+            <span class="text-muted-foreground whitespace-nowrap">${isKm ? 'ទម្រង់:' : 'Version:'}</span>
+            <select id="rv-honor-version" class="h-8 py-0 leading-[30px] px-2.5 rounded-md border border-input bg-card text-xs font-medium text-foreground cursor-pointer box-border">
+              <option value="photos" ${showHonorPhotos ? 'selected' : ''}>${isKm ? 'មានរូបភាព' : 'With photos'}</option>
+              <option value="names" ${!showHonorPhotos ? 'selected' : ''}>${isKm ? 'លេខ និងឈ្មោះ' : 'Number and name'}</option>
+            </select>
+          </div>
+
           <!-- School Filter -->
           <div class="flex items-center gap-1.5 text-xs font-khmer">
             <span class="text-muted-foreground whitespace-nowrap">${isKm ? 'សាលារៀន:' : 'School:'}</span>
@@ -4974,6 +4984,11 @@ export const ScoresPage = {
             </div>
           </div>
         `;
+
+        controlsContainer.querySelector('#rv-honor-version')?.addEventListener('change', async (e) => {
+          showHonorPhotos = e.target.value === 'photos';
+          if (viewer) await viewer.refreshContent(false);
+        });
 
         // School select binding
         const schoolSelect = controlsContainer.querySelector('#rv-honor-filter-school');
@@ -5230,6 +5245,20 @@ export const ScoresPage = {
           }
         }
 
+        const honorRollNamesHtml = `
+          <div style="position: relative; z-index: 5; width: 100%; max-width: 560px; margin: 14px auto 18px; display: flex; flex-direction: column; gap: 11px;">
+            ${top5.map((stu, idx) => {
+              const rank = Number(stu?.rank) || idx + 1;
+              const rankLabel = isKm ? toKhmerNumerals(rank) : String(rank);
+              const name = stu?.khmerFullName || stu?.englishName || (isKm ? 'សិស្ស' : 'Student');
+              return `<div style="display: flex; align-items: center; gap: 16px; min-height: 42px; padding: 5px 18px; border-bottom: 1px solid #cbd5e1; color: #0f296b; font-family: 'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', 'Khmer OS Siemreap', sans-serif; font-size: 16px; font-weight: 700;">
+                <span style="display: inline-flex; align-items: center; justify-content: center; flex: 0 0 34px; height: 34px; border-radius: 50%; background: #0f5ec9; color: #fff; font-size: 15px;">${rankLabel}</span>
+                <span contenteditable="true" spellcheck="false" class="outline-none focus:ring-1 focus:ring-primary/40 rounded px-1">${escapeHtml(name)}</span>
+              </div>`;
+            }).join('')}
+          </div>
+        `;
+
         const periodSubtitleText = getHonorRollPeriodSubtitle(selectedPeriod);
         const khmerYearText = `ឆ្នាំសិក្សា ${toKhmerNumerals(selectedYear).replace(/[–-]/g, ' - ')}`;
         const khmerClassText = `ថ្នាក់ទី ${toKhmerNumerals(currentClassName)}`;
@@ -5339,7 +5368,7 @@ export const ScoresPage = {
               </div>
             </div>
 
-            <!-- 2. TOP 5 STUDENTS PYRAMID / DIAMOND LAYOUT -->
+            ${showHonorPhotos ? `<!-- 2. TOP 5 STUDENTS PYRAMID / DIAMOND LAYOUT -->
             <div style="position: relative; z-index: 5; display: flex; flex-direction: column; justify-content: center; gap: 6px; margin-top: 2px; margin-bottom: 4px;">
               <!-- Row 1 (Top Center): Rank ១ -->
               <div style="display: flex; justify-content: center; width: 100%;">
@@ -5357,7 +5386,7 @@ export const ScoresPage = {
                 ${renderStudentHonorCard(top5[4], top5[4]?.rank || 5, 4)}
                 ${renderStudentHonorCard(top5[3], top5[3]?.rank || 4, 3)}
               </div>
-            </div>
+            </div>` : honorRollNamesHtml}
 
             <!-- 3. FOOTER DATES & SIGNATURES -->
             <div style="position: relative; z-index: 5; width: 100%; margin-top: 2px;">
