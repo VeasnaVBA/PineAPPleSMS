@@ -3,6 +3,7 @@ const { createHash, timingSafeEqual } = require('crypto');
 const { getResourceConfig } = require('./_lib/resources');
 const { readAllRows, updateRecordFromEntry } = require('./_lib/sheets');
 const { signToken, setAuthCookie, sendJson, readJsonBody } = require('./_lib/auth');
+const { findUserWorkspaceSheet } = require('./_lib/drive');
 
 function sanitizeUser(user) {
   if (!user) return null;
@@ -52,10 +53,17 @@ module.exports = async function handler(req, res) {
 
     const now = new Date().toISOString();
     try {
+      if (!user.sheetId && String(user.role).toUpperCase() !== 'ADMIN') {
+        user.sheetId = await findUserWorkspaceSheet(user.username);
+      }
       await updateRecordFromEntry(
         usersConfig,
         { ...userEntry, headers },
-        legacy ? { lastLogin: now, passwordHash: await bcrypt.hash(password, 10), password: '' } : { lastLogin: now }
+        {
+          lastLogin: now,
+          ...(user.sheetId ? { sheetId: user.sheetId } : {}),
+          ...(legacy ? { passwordHash: await bcrypt.hash(password, 10), password: '' } : {})
+        }
       );
       user.lastLogin = now;
     } catch (err) {

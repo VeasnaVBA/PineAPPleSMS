@@ -16,6 +16,20 @@ function extractSheetId(input) {
   return match ? match[1] : raw;
 }
 
+async function findUserWorkspaceSheet(username) {
+  const drive = getDriveClient();
+  const escapedName = `SchoolWorkspace_${String(username || '').trim().replace(/'/g, "\\'")}`;
+  const result = await drive.files.list({
+    q: `name = '${escapedName}' and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false`,
+    fields: 'files(id,name)',
+    pageSize: 20,
+    supportsAllDrives: true,
+    includeItemsFromAllDrives: true
+  });
+  const matches = result.data.files || [];
+  return matches.length === 1 ? matches[0].id : '';
+}
+
 async function provisionUserWorkspaceSheet({ username, role, sheetId = '' }) {
   const cleanRole = String(role || '').trim().toUpperCase();
   const cleanSheetId = extractSheetId(sheetId);
@@ -88,5 +102,6 @@ async function provisionUserWorkspaceSheet({ username, role, sheetId = '' }) {
 module.exports = {
   DEFAULT_OWNER_GMAIL,
   extractSheetId,
+  findUserWorkspaceSheet,
   provisionUserWorkspaceSheet
 };
