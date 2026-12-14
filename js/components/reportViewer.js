@@ -4325,14 +4325,11 @@ export class ReportViewer {
   /**
    * Close the viewer modal safely
    */
-  async close() {
+  close() {
     if (this.isAutoSave) {
-      this.savedTextBoxes = this.getFloatingTextBoxesSnapshot();
-      try {
-        await this.savePreset(false);
-      } catch (err) {
-        console.warn('Error saving preset on close:', err);
-      }
+      // Capture and start saving while the report DOM is still available, but
+      // do not make dismissal wait for the remote Sheets bridge to respond.
+      this.savePreset(false);
     }
     this.clearMultiSelection();
     if (this.styleElement) {
