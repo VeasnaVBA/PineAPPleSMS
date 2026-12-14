@@ -145,6 +145,12 @@ class PermissionService {
       if (cached) cachedPermissions = JSON.parse(cached);
     } catch (_) {}
 
+    if (cachedPermissions) {
+      this.customPermissions = cachedPermissions;
+      this.refreshCachedPermissions();
+      return this.customPermissions;
+    }
+
     try {
       // The admin manages menu permissions centrally, including for teachers with their own Sheet.
       let record = null;
@@ -197,6 +203,26 @@ class PermissionService {
       this.customPermissions = cachedPermissions || JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS));
     }
     return this.customPermissions;
+  }
+
+  async refreshCachedPermissions() {
+    try {
+      const response = await fetch('/api/settings?key=role_permissions', {
+        cache: 'no-store',
+        credentials: 'include'
+      });
+      if (!response.ok) return;
+      const { data: record } = await response.json();
+      if (!record?.value) return;
+      const changed = JSON.stringify(this.customPermissions) !== JSON.stringify(record.value);
+      this.customPermissions = record.value;
+      try { localStorage.setItem('role_permissions_cache', JSON.stringify(record.value)); } catch (_) {}
+      if (changed && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('app:refresh-data'));
+      }
+    } catch (err) {
+      console.warn('Could not refresh role permissions:', err);
+    }
   }
 
   /**
