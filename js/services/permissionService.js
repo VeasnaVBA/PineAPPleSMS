@@ -317,28 +317,30 @@ class PermissionService {
    * Save customized permissions for a role or all roles
    */
   async savePermissions(allPermissions, options = {}) {
-    this.customPermissions = JSON.parse(JSON.stringify(allPermissions));
-    if (this.customPermissions) {
-      if (!this.customPermissions.OFFICER) {
-        this.customPermissions.OFFICER = { teachers: true, students: true, classes: true, settings: true };
+    const pendingPermissions = JSON.parse(JSON.stringify(allPermissions));
+    if (pendingPermissions) {
+      if (!pendingPermissions.OFFICER) {
+        pendingPermissions.OFFICER = { teachers: true, students: true, classes: true, settings: true };
       } else {
-        if (this.customPermissions.OFFICER.teachers === undefined) this.customPermissions.OFFICER.teachers = true;
-        if (this.customPermissions.OFFICER.students === undefined || this.customPermissions.OFFICER.students === false) {
-          this.customPermissions.OFFICER.students = true;
+        if (pendingPermissions.OFFICER.teachers === undefined) pendingPermissions.OFFICER.teachers = true;
+        if (pendingPermissions.OFFICER.students === undefined || pendingPermissions.OFFICER.students === false) {
+          pendingPermissions.OFFICER.students = true;
         }
-        if (this.customPermissions.OFFICER.classes === undefined || this.customPermissions.OFFICER.classes === false) {
-          this.customPermissions.OFFICER.classes = true;
+        if (pendingPermissions.OFFICER.classes === undefined || pendingPermissions.OFFICER.classes === false) {
+          pendingPermissions.OFFICER.classes = true;
         }
-        if (this.customPermissions.OFFICER.settings === undefined) {
-          this.customPermissions.OFFICER.settings = true;
+        if (pendingPermissions.OFFICER.settings === undefined) {
+          pendingPermissions.OFFICER.settings = true;
         }
       }
     }
     await db.put('settings', {
       key: 'role_permissions',
-      value: this.customPermissions,
+      value: pendingPermissions,
       updatedAt: new Date().toISOString()
     });
+
+    this.customPermissions = pendingPermissions;
 
     try {
       await db.put('activityLogs', {
