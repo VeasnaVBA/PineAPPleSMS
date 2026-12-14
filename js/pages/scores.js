@@ -4775,6 +4775,15 @@ export const ScoresPage = {
       const studentId = stu?.studentId || '';
       const savedCustomPhoto = studentId ? (stu?.photo || '') : '';
 
+      if (!showHonorPhotos) {
+        return `
+          <div class="honor-roll-student-card flex items-center justify-center select-none" data-slot-index="${slotIdx}" data-student-id="${escapeHtml(studentId)}" style="position: relative; width: 250px; min-height: 64px; box-sizing: border-box; gap: 14px; padding: 10px 16px; border: 1.5px solid #d4af37; border-radius: 10px; background: linear-gradient(135deg, #ffffff 0%, #f8fbff 100%); box-shadow: 0 2px 7px rgba(15, 41, 107, 0.12);">
+            <span style="display: inline-flex; align-items: center; justify-content: center; flex: 0 0 42px; height: 42px; border-radius: 50%; background: linear-gradient(145deg, #0f5ec9, #062966); color: #ffffff; font-family: 'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', sans-serif; font-size: 22px; line-height: 1; box-shadow: 0 2px 4px rgba(6, 41, 102, 0.25);">${isKm ? rankKh : rankNum}</span>
+            <span contenteditable="true" spellcheck="false" class="outline-none focus:ring-1 focus:ring-primary/40 rounded px-1" style="font-family: 'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', 'Khmer OS Siemreap', sans-serif !important; font-size: 19px !important; line-height: 1.55 !important; font-weight: 700; color: #0f296b; text-align: center;">${escapeHtml(fullName)}</span>
+          </div>
+        `;
+      }
+
       return `
         <div class="honor-roll-student-card flex flex-col items-center select-none" data-slot-index="${slotIdx}" data-student-id="${escapeHtml(studentId)}" style="position: relative; width: 178px;">
           <!-- Portrait Frame with Sky-Blue Backdrop -->
@@ -5245,20 +5254,6 @@ export const ScoresPage = {
           }
         }
 
-        const honorRollNamesHtml = `
-          <div style="position: relative; z-index: 5; width: 100%; max-width: 560px; margin: 14px auto 18px; display: flex; flex-direction: column; gap: 11px;">
-            ${top5.map((stu, idx) => {
-              const rank = Number(stu?.rank) || idx + 1;
-              const rankLabel = isKm ? toKhmerNumerals(rank) : String(rank);
-              const name = stu?.khmerFullName || stu?.englishName || (isKm ? 'សិស្ស' : 'Student');
-              return `<div style="display: flex; align-items: center; gap: 16px; min-height: 42px; padding: 5px 18px; border-bottom: 1px solid #cbd5e1; color: #0f296b; font-family: 'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', 'Khmer OS Siemreap', sans-serif; font-size: 16px; font-weight: 700;">
-                <span style="display: inline-flex; align-items: center; justify-content: center; flex: 0 0 34px; height: 34px; border-radius: 50%; background: #0f5ec9; color: #fff; font-size: 15px;">${rankLabel}</span>
-                <span contenteditable="true" spellcheck="false" class="outline-none focus:ring-1 focus:ring-primary/40 rounded px-1">${escapeHtml(name)}</span>
-              </div>`;
-            }).join('')}
-          </div>
-        `;
-
         const periodSubtitleText = getHonorRollPeriodSubtitle(selectedPeriod);
         const khmerYearText = `ឆ្នាំសិក្សា ${toKhmerNumerals(selectedYear).replace(/[–-]/g, ' - ')}`;
         const khmerClassText = `ថ្នាក់ទី ${toKhmerNumerals(currentClassName)}`;
@@ -5368,7 +5363,7 @@ export const ScoresPage = {
               </div>
             </div>
 
-            ${showHonorPhotos ? `<!-- 2. TOP 5 STUDENTS PYRAMID / DIAMOND LAYOUT -->
+            <!-- 2. TOP 5 STUDENTS PYRAMID / DIAMOND LAYOUT -->
             <div style="position: relative; z-index: 5; display: flex; flex-direction: column; justify-content: center; gap: 6px; margin-top: 2px; margin-bottom: 4px;">
               <!-- Row 1 (Top Center): Rank ១ -->
               <div style="display: flex; justify-content: center; width: 100%;">
@@ -5376,7 +5371,7 @@ export const ScoresPage = {
               </div>
 
               <!-- Row 2 (Middle Left & Right): Rank ២ (left) & Rank ៣ (right) -->
-              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 470px; margin: -12px auto 0 auto;">
+              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: ${showHonorPhotos ? '470px' : '530px'}; margin: -12px auto 0 auto;">
                 ${renderStudentHonorCard(top5[1], top5[1]?.rank || 2, 1)}
                 ${renderStudentHonorCard(top5[2], top5[2]?.rank || 3, 2)}
               </div>
@@ -5386,7 +5381,7 @@ export const ScoresPage = {
                 ${renderStudentHonorCard(top5[4], top5[4]?.rank || 5, 4)}
                 ${renderStudentHonorCard(top5[3], top5[3]?.rank || 4, 3)}
               </div>
-            </div>` : honorRollNamesHtml}
+            </div>
 
             <!-- 3. FOOTER DATES & SIGNATURES -->
             <div style="position: relative; z-index: 5; width: 100%; margin-top: 2px;">
