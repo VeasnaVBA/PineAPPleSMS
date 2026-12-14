@@ -359,7 +359,6 @@ async function createRecord(config, payload, spreadsheetId = null) {
 }
 
 async function updateRecord(config, id, payload, spreadsheetId = null) {
-  const sheets = getSheetsClient();
   const targetId = resolveSpreadsheetId(spreadsheetId);
   const { headers: rawHeaders, items } = await readAllRows(config, targetId);
 
@@ -367,6 +366,18 @@ async function updateRecord(config, id, payload, spreadsheetId = null) {
   if (!target) {
     return null;
   }
+
+  return updateRecordFromEntry(config, { ...target, headers: rawHeaders }, payload, targetId);
+}
+
+/**
+ * Update a row using metadata from an earlier read, avoiding another full-tab read.
+ */
+async function updateRecordFromEntry(config, target, payload, spreadsheetId = null) {
+  if (!target || !target.rowNumber || !target.headers) return null;
+  const sheets = getSheetsClient();
+  const targetId = resolveSpreadsheetId(spreadsheetId);
+  const rawHeaders = target.headers;
 
   const now = new Date().toISOString();
   const updated = {
@@ -518,6 +529,7 @@ module.exports = {
   batchListRecords,
   createRecord,
   updateRecord,
+  updateRecordFromEntry,
   deleteRecord,
   batchUpsertRecords
 };

@@ -66,9 +66,6 @@ export class LoginPage {
       ? 'bg-zinc-800/70 hover:bg-zinc-700/90 text-zinc-300 hover:text-white border-zinc-700/40'
       : 'bg-zinc-100 hover:bg-zinc-200/80 text-zinc-700 hover:text-zinc-900 border-zinc-200';
 
-    // Footer
-    const footerLinkClass = isDark ? 'text-zinc-500 hover:text-zinc-400' : 'text-zinc-400 hover:text-zinc-600';
-
     this.container.innerHTML = `
       <div class="min-h-screen w-full flex flex-col justify-center items-center p-4 sm:p-6 ${bgClass} relative overflow-x-hidden select-none font-sans transition-colors duration-200">
         
@@ -158,12 +155,6 @@ export class LoginPage {
           </div>
         </div>
 
-        <!-- Bottom Footer Links -->
-        <div class="w-full max-w-[420px] flex items-center justify-center gap-6 text-xs pb-4 z-10 mt-6">
-          <button type="button" class="footer-link transition-colors bg-transparent border-none p-0 cursor-pointer ${footerLinkClass}">Customer Centre</button>
-          <button type="button" class="footer-link transition-colors bg-transparent border-none p-0 cursor-pointer ${footerLinkClass}">Terms</button>
-          <button type="button" class="footer-link transition-colors bg-transparent border-none p-0 cursor-pointer ${footerLinkClass}">Privacy</button>
-        </div>
       </div>
     `;
 

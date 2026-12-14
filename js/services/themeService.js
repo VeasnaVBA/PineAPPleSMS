@@ -28,15 +28,47 @@ export function getContrastColor(hex) {
 }
 
 const themes = ['light', 'dark', 'glass'];
+const DEFAULT_COMPONENT_RADII = { button: 8, field: 8, panel: 12, dialog: 16 };
+const COMPONENT_RADIUS_KEYS = Object.keys(DEFAULT_COMPONENT_RADII);
+const DEFAULT_COMPONENT_HEIGHTS = { button: 40, field: 40 };
+const COMPONENT_HEIGHT_KEYS = Object.keys(DEFAULT_COMPONENT_HEIGHTS);
+
+function normalizeComponentRadii(value = {}) {
+  const normalized = {};
+  for (const key of COMPONENT_RADIUS_KEYS) {
+    const radius = Number(value[key]);
+    normalized[key] = Number.isFinite(radius)
+      ? Math.max(0, Math.min(24, Math.round(radius)))
+      : DEFAULT_COMPONENT_RADII[key];
+  }
+  return normalized;
+}
+
+function normalizeComponentHeights(value = {}) {
+  const normalized = {};
+  for (const key of COMPONENT_HEIGHT_KEYS) {
+    const height = Number(value[key]);
+    normalized[key] = Number.isFinite(height)
+      ? Math.max(32, Math.min(64, Math.round(height)))
+      : DEFAULT_COMPONENT_HEIGHTS[key];
+  }
+  return normalized;
+}
 
 class ThemeService {
   constructor() {
     let saved = 'light';
     let savedPrimary = null;
+    let savedRadii = DEFAULT_COMPONENT_RADII;
+    let savedHeights = DEFAULT_COMPONENT_HEIGHTS;
     try {
       if (typeof localStorage !== 'undefined') {
         saved = localStorage.getItem('school_theme') || 'light';
         savedPrimary = localStorage.getItem('main_btn_color') || localStorage.getItem('school_app_primary_color') || null;
+        const storedRadii = localStorage.getItem('component_radii');
+        if (storedRadii) savedRadii = JSON.parse(storedRadii);
+        const storedHeights = localStorage.getItem('component_heights');
+        if (storedHeights) savedHeights = JSON.parse(storedHeights);
       }
     } catch (_) {}
     if (!themes.includes(saved)) {
@@ -44,19 +76,25 @@ class ThemeService {
     }
     this.theme = saved;
     this.primaryColor = savedPrimary;
+    this.componentRadii = normalizeComponentRadii(savedRadii);
+    this.componentHeights = normalizeComponentHeights(savedHeights);
     this.listeners = new Set();
   }
 
   async init() {
     this.apply();
     this.applyPrimaryColor(this.primaryColor);
+    this.applyComponentRadii();
+    this.applyComponentHeights();
 
     // Read stored theme from database if different from localStorage
     try {
       const { db } = await import('../database/db.js');
-      const [savedTheme, savedPrimary] = await Promise.all([
+      const [savedTheme, savedPrimary, savedRadii, savedHeights] = await Promise.all([
         db.get('settings', 'theme').catch(() => null),
-        db.get('settings', 'primaryColor').catch(() => null)
+        db.get('settings', 'primaryColor').catch(() => null),
+        db.get('settings', 'componentRadii').catch(() => null),
+        db.get('settings', 'componentHeights').catch(() => null)
       ]);
       if (savedTheme?.value && themes.includes(savedTheme.value)) {
         if (this.theme !== savedTheme.value) {
@@ -68,7 +106,91 @@ class ThemeService {
           this.setPrimaryColor(savedPrimary.value || null, { skipSync: true });
         }
       }
+      if (savedRadii?.value && typeof savedRadii.value === 'object') {
+        this.setComponentRadii(savedRadii.value, { skipSync: true });
+      }
+      if (savedHeights?.value && typeof savedHeights.value === 'object') {
+        this.setComponentHeights(savedHeights.value, { skipSync: true });
+      }
     } catch (_) {}
+  }
+
+  getComponentRadii() {
+    return { ...this.componentRadii };
+  }
+
+  setComponentRadius(component, value, options = {}) {
+    if (!COMPONENT_RADIUS_KEYS.includes(component)) return this.getComponentRadii();
+    this.componentRadii = normalizeComponentRadii({
+      ...this.componentRadii,
+      [component]: value
+    });
+    try {
+      localStorage.setItem('component_radii', JSON.stringify(this.componentRadii));
+    } catch (_) {}
+    this.applyComponentRadii();
+    if (options.skipSync !== true) this.persistAndSyncComponentRadii();
+    return this.getComponentRadii();
+  }
+
+  setComponentRadii(radii, options = {}) {
+    this.componentRadii = normalizeComponentRadii(radii);
+    try {
+      localStorage.setItem('component_radii', JSON.stringify(this.componentRadii));
+    } catch (_) {}
+    this.applyComponentRadii();
+    if (options.skipSync !== true) this.persistAndSyncComponentRadii();
+    return this.getComponentRadii();
+  }
+
+  async persistAndSyncComponentRadii() {
+    try {
+      const { db } = await import('../database/db.js');
+      await db.put('settings', { key: 'componentRadii', value: this.getComponentRadii() });
+    } catch (_) {}
+  }
+
+  applyComponentRadii() {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    root.style.setProperty('--component-radius-button', `${this.componentRadii.button}px`);
+    root.style.setProperty('--component-radius-field', `${this.componentRadii.field}px`);
+    root.style.setProperty('--component-radius-panel', `${this.componentRadii.panel}px`);
+    root.style.setProperty('--component-radius-dialog', `${this.componentRadii.dialog}px`);
+  }
+
+  getComponentHeights() {
+    return { ...this.componentHeights };
+  }
+
+  setComponentHeight(component, value, options = {}) {
+    if (!COMPONENT_HEIGHT_KEYS.includes(component)) return this.getComponentHeights();
+    this.componentHeights = normalizeComponentHeights({ ...this.componentHeights, [component]: value });
+    try { localStorage.setItem('component_heights', JSON.stringify(this.componentHeights)); } catch (_) {}
+    this.applyComponentHeights();
+    if (options.skipSync !== true) this.persistAndSyncComponentHeights();
+    return this.getComponentHeights();
+  }
+
+  setComponentHeights(heights, options = {}) {
+    this.componentHeights = normalizeComponentHeights(heights);
+    try { localStorage.setItem('component_heights', JSON.stringify(this.componentHeights)); } catch (_) {}
+    this.applyComponentHeights();
+    if (options.skipSync !== true) this.persistAndSyncComponentHeights();
+    return this.getComponentHeights();
+  }
+
+  async persistAndSyncComponentHeights() {
+    try {
+      const { db } = await import('../database/db.js');
+      await db.put('settings', { key: 'componentHeights', value: this.getComponentHeights() });
+    } catch (_) {}
+  }
+
+  applyComponentHeights() {
+    if (typeof document === 'undefined') return;
+    document.documentElement.style.setProperty('--component-height-button', `${this.componentHeights.button}px`);
+    document.documentElement.style.setProperty('--component-height-field', `${this.componentHeights.field}px`);
   }
 
   getTheme() {
@@ -202,7 +324,8 @@ class ThemeService {
         cb({
           theme: this.theme,
           primaryColor: this.primaryColor,
-          effectivePrimary: this.getEffectivePrimaryColor()
+          effectivePrimary: this.getEffectivePrimaryColor(),
+          componentRadii: this.getComponentRadii()
         });
       } catch (err) {
         console.error('Error in theme listener:', err);

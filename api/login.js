@@ -1,6 +1,6 @@
 const bcrypt = require('bcryptjs');
 const { getResourceConfig } = require('./_lib/resources');
-const { listRecords, updateRecord } = require('./_lib/sheets');
+const { readAllRows, updateRecordFromEntry } = require('./_lib/sheets');
 const { signToken, setAuthCookie, sendJson, readJsonBody } = require('./_lib/auth');
 
 function sanitizeUser(user) {
@@ -24,8 +24,11 @@ module.exports = async function handler(req, res) {
     }
 
     const usersConfig = getResourceConfig('users');
-    const users = await listRecords(usersConfig);
-    const user = users.find((u) => String(u.username || '').trim().toLowerCase() === username);
+    const { headers, items } = await readAllRows(usersConfig);
+    const userEntry = items.find((entry) =>
+      String(entry.data.username || '').trim().toLowerCase() === username
+    );
+    const user = userEntry?.data;
 
     if (!user) {
       return sendJson(res, 401, { error: 'Invalid username or password.' });
@@ -47,7 +50,11 @@ module.exports = async function handler(req, res) {
 
     const now = new Date().toISOString();
     try {
-      await updateRecord(usersConfig, user.id, { lastLogin: now });
+      await updateRecordFromEntry(
+        usersConfig,
+        { ...userEntry, headers },
+        { lastLogin: now }
+      );
       user.lastLogin = now;
     } catch (err) {
       console.warn('Could not update lastLogin:', err.message);

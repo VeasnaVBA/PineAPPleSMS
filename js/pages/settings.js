@@ -160,6 +160,7 @@ export const SettingsPage = {
               }).join('')}
             </div>
           </div>
+
         </div>
 
         <!-- Typography / Font Settings Card -->

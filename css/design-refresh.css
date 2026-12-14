@@ -875,3 +875,51 @@ html body [data-sonner-toast] [data-close-button] {
   white-space: nowrap !important;
   overflow: hidden !important;
 }
+
+/* User-configurable component corner radii from Appearance settings. */
+button:not(.rounded-full):not([data-keep-radius]),
+[role="button"]:not(.rounded-full):not([data-keep-radius]),
+.btn-primary:not(.rounded-full):not([data-keep-radius]) {
+  border-radius: var(--component-radius-button, 8px) !important;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.rounded-full),
+select:not(.rounded-full),
+textarea:not(.rounded-full) {
+  border-radius: var(--component-radius-field, 8px) !important;
+}
+
+div.bg-card.border:not(.rounded-full),
+.card-surface:not(.rounded-full) {
+  border-radius: var(--component-radius-panel, 12px) !important;
+}
+
+[role="dialog"]:not(.rounded-full) {
+  border-radius: var(--component-radius-dialog, 16px) !important;
+}
+
+.component-radius-slider {
+  border-radius: 9999px !important;
+}
+
+/* User-configurable heights for interactive controls. */
+button:not(.rounded-full):not(.preset-color-swatch):not(.settings-color-swatch),
+[role="button"]:not(.rounded-full),
+.btn-primary:not(.rounded-full),
+.btn-outline:not(.rounded-full) {
+  height: var(--component-height-button, 40px) !important;
+  min-height: var(--component-height-button, 40px) !important;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+select,
+textarea {
+  height: var(--component-height-field, 40px) !important;
+  min-height: var(--component-height-field, 40px) !important;
+  box-sizing: border-box;
+}
+
+textarea {
+  height: auto !important;
+  min-height: var(--component-height-field, 40px) !important;
+}
