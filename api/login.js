@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const { createHash, timingSafeEqual } = require('crypto');
 const { getResourceConfig } = require('./_lib/resources');
 const { readAllRows, updateRecordFromEntry } = require('./_lib/sheets');
 const { signToken, setAuthCookie, sendJson, readJsonBody } = require('./_lib/auth');
@@ -40,9 +41,10 @@ module.exports = async function handler(req, res) {
     }
 
     const hash = String(user.passwordHash || '');
-    const isMatch = hash.startsWith('$2')
-      ? await bcrypt.compare(password, hash)
-      : false;
+    const legacy = /^[a-f0-9]{64}$/i.test(hash);
+    const isMatch = legacy
+      ? timingSafeEqual(createHash('sha256').update(password).digest(), Buffer.from(hash, 'hex'))
+      : hash.startsWith('$2') && await bcrypt.compare(password, hash);
 
     if (!isMatch) {
       return sendJson(res, 401, { error: 'Invalid username or password.' });
@@ -53,10 +55,11 @@ module.exports = async function handler(req, res) {
       await updateRecordFromEntry(
         usersConfig,
         { ...userEntry, headers },
-        { lastLogin: now }
+        legacy ? { lastLogin: now, passwordHash: await bcrypt.hash(password, 10), password: '' } : { lastLogin: now }
       );
       user.lastLogin = now;
     } catch (err) {
+      if (legacy) throw err;
       console.warn('Could not update lastLogin:', err.message);
     }
 

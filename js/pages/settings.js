@@ -32,6 +32,18 @@ export const SettingsPage = {
     const currentEnFont = fontService.getEnglishFont();
     const currentKmFont = fontService.getKhmerFont();
     const currentFontSize = fontService.getFontSize();
+    if (getDatabaseMode() === 'offline' && !await getLocalDatabaseName()) {
+      container.innerHTML = `<div class="p-6 space-y-4"><h2>Reconnect your local database</h2>
+        <p>Select your JSON file to grant access again, or use Google Sheets for this account.</p>
+        <button class="btn-primary" data-reconnect>Choose JSON file</button>
+        <button data-online>Use Google Sheets</button></div>`;
+      container.querySelector('[data-reconnect]').onclick = async () => {
+        try { await selectLocalDatabaseFile(); window.location.reload(); }
+        catch (err) { if (err.name !== 'AbortError') toast.error(err.message); }
+      };
+      container.querySelector('[data-online]').onclick = () => { setDatabaseMode('online'); window.location.reload(); };
+      return;
+    }
     const [dbInfo, academicYears, activeYear] = await Promise.all([
       SettingsService.getDatabaseInfo(),
       SettingsService.getAcademicYears(),
@@ -872,7 +884,7 @@ export const SettingsPage = {
       try {
         const name = await selectLocalDatabaseFile();
         toast.success(`Using ${name} as the local database.`);
-        await authService.logout();
+        window.location.reload();
       } catch (err) {
         if (err?.name !== 'AbortError') toast.error(err.message, 'Local Database Error');
       }
@@ -888,7 +900,7 @@ export const SettingsPage = {
         return;
       }
       setDatabaseMode('offline');
-      await authService.logout();
+      window.location.reload();
     });
 
     // Trigger Restore File Input

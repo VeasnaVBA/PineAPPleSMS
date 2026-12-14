@@ -16,11 +16,11 @@ function openHandleDb() {
   });
 }
 
-async function storeHandle(handle) {
+async function storeHandle(handle, owner) {
   const idb = await openHandleDb();
   await new Promise((resolve, reject) => {
     const tx = idb.transaction(HANDLE_STORE, 'readwrite');
-    tx.objectStore(HANDLE_STORE).put(handle, HANDLE_KEY);
+    tx.objectStore(HANDLE_STORE).put(handle, HANDLE_KEY + ':' + owner);
     tx.oncomplete = resolve;
     tx.onerror = () => reject(tx.error);
   });
@@ -30,7 +30,7 @@ async function storeHandle(handle) {
 async function readHandle() {
   const idb = await openHandleDb();
   const handle = await new Promise((resolve, reject) => {
-    const request = idb.transaction(HANDLE_STORE).objectStore(HANDLE_STORE).get(HANDLE_KEY);
+    const request = idb.transaction(HANDLE_STORE).objectStore(HANDLE_STORE).get(HANDLE_KEY + ':' + activeOwner);
     request.onsuccess = () => resolve(request.result || null);
     request.onerror = () => reject(request.error);
   });
@@ -261,11 +261,16 @@ class JsonFileStoreAdapter {
     const parsed = JSON.parse(await (await handle.getFile()).text());
     const data = unpackDatabase(parsed);
     for (const store of LOCAL_STORES) if (!Array.isArray(data.tables[store])) data.tables[store] = [];
-    this.handle = handle;
-    this.fileName = handle.name;
-    this.data = data;
-    await storeHandle(handle);
-    setDatabaseMode('offline');
+    const owner = data.format === 'smartschool-personal-v1' ? String(parsed.account.id) : activeOwner;
+    if (!owner || (activeOwner && owner !== activeOwner)) throw new Error('Choose a database belonging to your account.');
+    await storeHandle(handle, owner);
+    localStorage.setItem(MODE_KEY + ':' + owner, 'offline');
+    if (activeOwner === owner) {
+      this.handle = handle;
+      this.fileName = handle.name;
+      this.data = data;
+      clearResourceMemoryCache();
+    }
     return handle.name;
   }
 
@@ -278,6 +283,7 @@ class JsonFileStoreAdapter {
     const parsed = JSON.parse(await (await handle.getFile()).text());
     this.handle = handle;
     this.fileName = handle.name;
+    if (parsed.format === 'smartschool-personal-v1' && String(parsed.account?.id) !== activeOwner) throw new Error('The selected file belongs to another account.');
     this.data = unpackDatabase(parsed);
     for (const store of LOCAL_STORES) if (!Array.isArray(this.data.tables[store])) this.data.tables[store] = [];
   }
@@ -379,18 +385,19 @@ class JsonFileStoreAdapter {
 }
 
 const remoteDb = new RemoteStoreAdapter();
-const localDb = new JsonFileStoreAdapter();
-export const getDatabaseMode = () => localStorage.getItem(MODE_KEY) === 'offline' ? 'offline' : 'online';
+let localDb = new JsonFileStoreAdapter();
+let activeOwner = '';
+export function activateDatabaseAccount(id) {
+  activeOwner = String(id || '');
+  localDb = new JsonFileStoreAdapter();
+  clearResourceMemoryCache();
+}
+export const getDatabaseMode = () => activeOwner && localStorage.getItem(MODE_KEY + ':' + activeOwner) === 'offline' ? 'offline' : 'online';
 export const setDatabaseMode = (mode) => {
-  localStorage.setItem(MODE_KEY, mode === 'offline' ? 'offline' : 'online');
+  localStorage.setItem(MODE_KEY + ':' + activeOwner, mode === 'offline' ? 'offline' : 'online');
   clearResourceMemoryCache();
 };
 export const selectLocalDatabaseFile = () => localDb.selectFile();
-export async function hasPersonalDatabase() {
-  if (getDatabaseMode() !== 'offline') return false;
-  await localDb.ensureReady();
-  return localDb.data.format === 'smartschool-personal-v1';
-}
 export const getLocalDatabaseName = async () => {
   try { await localDb.ensureReady(); return localDb.fileName; } catch { return ''; }
 };

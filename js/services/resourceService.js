@@ -4,6 +4,8 @@
  * No localStorage, sessionStorage, or IndexedDB caching is used.
  */
 
+import { getDatabaseMode } from '../database/db.js';
+
 const _inflightGets = new Map();
 const _recentGets = new Map(); // Short-lived (60s) in-memory deduplication only; cleared on any write or manual refresh
 const RECENT_GET_TTL_MS = 60000;
@@ -26,7 +28,7 @@ export function hasFreshResource(resourceName) {
 }
 
 export async function preloadWorkspaceBootstrap() {
-  if (typeof localStorage !== 'undefined' && localStorage.getItem('smartschool-database-mode') === 'offline') return false;
+  if (getDatabaseMode() === 'offline') return false;
   if (_bootstrapPromise) return _bootstrapPromise;
   _bootstrapPromise = (async () => {
     try {
