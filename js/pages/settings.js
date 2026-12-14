@@ -14,7 +14,7 @@ import { Modal } from '../components/modal.js';
 import { ThemeColorModal } from '../components/themeColorModal.js';
 import { getIcon } from '../components/icons.js';
 import { toast } from '../components/toast.js';
-import { db } from '../database/db.js';
+import { db, getDatabaseMode, getLocalDatabaseName, selectLocalDatabaseFile, setDatabaseMode } from '../database/db.js';
 import { UsersPage } from './users.js';
 import { syncStateManager, AUTO_SAVE_PRESETS } from '../services/syncStateManager.js';
 
@@ -39,6 +39,8 @@ export const SettingsPage = {
     ]);
     const autoBackup = BackupService.getAutoBackupInterval();
     const currentAutoSaveInterval = syncStateManager.getAutoSyncInterval();
+    const databaseMode = getDatabaseMode();
+    const localDatabaseName = await getLocalDatabaseName();
 
     container.innerHTML = `
       <div class="space-y-6 max-w-4xl animate-fade-in pb-16 select-none">
@@ -450,6 +452,31 @@ export const SettingsPage = {
         </div>
         ` : ''}
 
+        <!-- Database mode -->
+        <div class="p-6 rounded-xl border border-border bg-card shadow-sm space-y-4">
+          <div>
+            <h3 class="text-base font-semibold text-foreground tracking-tight">Database</h3>
+            <p class="text-xs text-muted-foreground mt-1">Choose where this app reads and saves its data. Local changes are written directly to the selected JSON file.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button id="btn-database-online" type="button" aria-pressed="${databaseMode === 'online'}" class="p-4 rounded-lg border text-left transition-colors ${databaseMode === 'online' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-muted/50'}">
+              <span class="block text-sm font-semibold text-foreground">Online · Google Sheets</span>
+              <span class="block text-xs text-muted-foreground mt-1">Use the connected Google Sheets database.</span>
+            </button>
+            <button id="btn-database-offline" type="button" aria-pressed="${databaseMode === 'offline'}" class="p-4 rounded-lg border text-left transition-colors ${databaseMode === 'offline' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-muted/50'}">
+              <span class="block text-sm font-semibold text-foreground">Offline · JSON file</span>
+              <span class="block text-xs text-muted-foreground mt-1">Use a file on this device. Updates save to that file.</span>
+            </button>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <button id="btn-select-local-database" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-border bg-card hover:bg-muted/70 text-xs sm:text-sm font-medium transition-colors">
+              ${getIcon('folder', 'w-4 h-4')}<span>${localDatabaseName ? 'Choose another database file' : 'Choose local database file'}</span>
+            </button>
+            <span class="text-xs text-muted-foreground" id="local-database-status">${localDatabaseName ? `Selected: ${localDatabaseName}` : 'No local database file selected.'}</span>
+          </div>
+          <p class="text-[11px] text-muted-foreground">To start, download the JSON database below, then choose that file here. Local file access requires Chrome or Edge on HTTPS.</p>
+        </div>
+
         <!-- Google Sheets Direct API Status -->
         <div class="p-6 rounded-xl border border-border bg-card shadow-sm space-y-2">
           <div class="flex items-center gap-2">
@@ -818,6 +845,29 @@ export const SettingsPage = {
       } catch (err) {
         toast.error(err.message, 'Backup Error');
       }
+    });
+
+    container.querySelector('#btn-select-local-database')?.addEventListener('click', async () => {
+      try {
+        const name = await selectLocalDatabaseFile();
+        toast.success(`Using ${name} as the local database.`);
+        window.router?.loadRoute('settings', true);
+      } catch (err) {
+        if (err?.name !== 'AbortError') toast.error(err.message, 'Local Database Error');
+      }
+    });
+    container.querySelector('#btn-database-online')?.addEventListener('click', () => {
+      setDatabaseMode('online');
+      window.router?.loadRoute('settings', true);
+    });
+    container.querySelector('#btn-database-offline')?.addEventListener('click', async () => {
+      if (!await getLocalDatabaseName()) {
+        toast.info('Choose a local JSON database file first.');
+        container.querySelector('#btn-select-local-database')?.click();
+        return;
+      }
+      setDatabaseMode('offline');
+      window.router?.loadRoute('settings', true);
     });
 
     // Trigger Restore File Input

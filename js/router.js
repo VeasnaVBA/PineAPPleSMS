@@ -22,7 +22,8 @@ import { authService } from './services/authService.js';
 import { WorkspaceSetupService } from './services/workspaceSetupService.js';
 import { getIcon } from './components/icons.js';
 import { i18n } from './i18n/i18n.js';
-import { renderLoadingSpinner, startResourcePolling, hasFreshResource } from './services/resourceService.js';
+import { renderLoadingSpinner, startResourcePolling, stopResourcePolling, hasFreshResource } from './services/resourceService.js';
+import { getDatabaseMode } from './database/db.js';
 
 const routes = {
   dashboard: DashboardPage,
@@ -95,7 +96,7 @@ export class Router {
     const [baseRoute] = rawHash.split('?');
 
     // Replace the previous page immediately while any new route and its data load.
-    if (routes[baseRoute] && baseRoute !== this.currentRoute) {
+    if (getDatabaseMode() === 'online' && routes[baseRoute] && baseRoute !== this.currentRoute) {
       const isKm = i18n.getLocale() === 'km';
       renderLoadingSpinner(this.container, isKm ? 'កំពុងផ្ទុកទំព័រ...' : 'Loading page...');
     }
@@ -245,15 +246,19 @@ export class Router {
         registration: 'registration_queue'
       };
       const primaryResource = routeResourceMap[effectiveRouteKey];
-      if (!force && (!primaryResource || !hasFreshResource(primaryResource))) {
+      if (getDatabaseMode() === 'online' && !force && (!primaryResource || !hasFreshResource(primaryResource))) {
         renderLoadingSpinner(this.container);
       }
       await page.render(this.container);
-      startResourcePolling(() => {
-        if (this.currentRoute && this.currentRoute !== 'scores' && this.currentRoute !== 'attendance') {
-          this.loadRoute(this.currentRoute, true, this.currentRawHash);
-        }
-      }, 60000);
+      if (getDatabaseMode() === 'online') {
+        startResourcePolling(() => {
+          if (this.currentRoute && this.currentRoute !== 'scores' && this.currentRoute !== 'attendance') {
+            this.loadRoute(this.currentRoute, true, this.currentRawHash);
+          }
+        }, 60000);
+      } else {
+        stopResourcePolling();
+      }
     } catch (err) {
       console.error(`Error rendering page [${routeKey}]:`, err);
       this.container.innerHTML = `

@@ -1,9 +1,55 @@
-/**
- * Remote API Database Adapter (Replaces IndexedDB)
- * Every read/write goes directly to /api/[resource] (Google Sheets).
- * Zero localStorage, sessionStorage, or IndexedDB caching is used.
- */
-import { useResource } from '../services/resourceService.js';
+/** Shared database facade for Google Sheets and a user-selected JSON file. */
+import { useResource, clearResourceMemoryCache } from '../services/resourceService.js';
+
+const MODE_KEY = 'smartschool-database-mode';
+const HANDLE_DB = 'smartschool-local-database';
+const HANDLE_STORE = 'handles';
+const HANDLE_KEY = 'active-json-file';
+const LOCAL_STORES = ['users', 'schools', 'teachers', 'classes', 'groups', 'subjects', 'students', 'registration_queue', 'attendance', 'scores', 'academicYears', 'settings', 'card_settings', 'report_settings', 'activityLogs'];
+
+function openHandleDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(HANDLE_DB, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(HANDLE_STORE);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function storeHandle(handle) {
+  const idb = await openHandleDb();
+  await new Promise((resolve, reject) => {
+    const tx = idb.transaction(HANDLE_STORE, 'readwrite');
+    tx.objectStore(HANDLE_STORE).put(handle, HANDLE_KEY);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+  idb.close();
+}
+
+async function readHandle() {
+  const idb = await openHandleDb();
+  const handle = await new Promise((resolve, reject) => {
+    const request = idb.transaction(HANDLE_STORE).objectStore(HANDLE_STORE).get(HANDLE_KEY);
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error);
+  });
+  idb.close();
+  return handle;
+}
+
+function normalizeReportSettings(list = []) {
+  return list.map((row) => {
+    const settings = row?.settings && typeof row.settings === 'object' ? row.settings : {};
+    return { ...settings, ...row, id: row.id || row.reportKey, reportKey: row.reportKey || row.id };
+  });
+}
+
+function packReportSetting(item) {
+  const reportKey = item.reportKey || item.key || item.id || 'default';
+  const { id, createdAt, updatedAt, reportKey: _rk, settings, ...rest } = item;
+  return { ...(id ? { id } : {}), ...(createdAt ? { createdAt } : {}), ...(updatedAt ? { updatedAt } : {}), reportKey, settings: { ...(settings && typeof settings === 'object' ? settings : {}), ...rest } };
+}
 
 const STORE_TO_RESOURCE = {
   users: 'users',
@@ -178,8 +224,173 @@ class RemoteStoreAdapter {
   close() { }
 }
 
-export const globalDb = new RemoteStoreAdapter();
-export const db = new RemoteStoreAdapter();
+class JsonFileStoreAdapter {
+  constructor() {
+    this.data = null;
+    this.handle = null;
+    this.fileName = '';
+    this.writeQueue = Promise.resolve();
+  }
+
+  async selectFile() {
+    if (!window.showOpenFilePicker) throw new Error('Choose a local database requires Chrome or Edge on a secure connection (HTTPS).');
+    const [handle] = await window.showOpenFilePicker({
+      multiple: false,
+      types: [{ description: 'SmartSchool JSON database', accept: { 'application/json': ['.json'] } }]
+    });
+    const permission = await handle.requestPermission({ mode: 'readwrite' });
+    if (permission !== 'granted') throw new Error('Write access to the selected database file was not granted.');
+    const parsed = JSON.parse(await (await handle.getFile()).text());
+    if (!parsed || typeof parsed.tables !== 'object' || !parsed.tables) throw new Error('This file does not contain a SmartSchool database (missing tables).');
+    const data = { ...parsed, tables: { ...parsed.tables } };
+    for (const store of LOCAL_STORES) if (!Array.isArray(data.tables[store])) data.tables[store] = [];
+    this.handle = handle;
+    this.fileName = handle.name;
+    this.data = data;
+    await storeHandle(handle);
+    setDatabaseMode('offline');
+    return handle.name;
+  }
+
+  async ensureReady() {
+    if (this.data && this.handle) return;
+    const handle = await readHandle();
+    if (!handle) throw new Error('Choose a local database file in Settings before using offline mode.');
+    const permission = await handle.queryPermission({ mode: 'readwrite' });
+    if (permission !== 'granted') throw new Error('Access to the local database file expired. Re-select it in Settings to continue.');
+    const parsed = JSON.parse(await (await handle.getFile()).text());
+    if (!parsed || typeof parsed.tables !== 'object' || !parsed.tables) throw new Error('The selected file is not a valid SmartSchool JSON database.');
+    this.handle = handle;
+    this.fileName = handle.name;
+    this.data = { ...parsed, tables: { ...parsed.tables } };
+    for (const store of LOCAL_STORES) if (!Array.isArray(this.data.tables[store])) this.data.tables[store] = [];
+  }
+
+  async persist() {
+    await this.ensureReady();
+    this.data.exportedAt = new Date().toISOString();
+    this.writeQueue = this.writeQueue.then(async () => {
+      const permission = await this.handle.queryPermission({ mode: 'readwrite' });
+      if (permission !== 'granted') throw new Error('Write permission to the local database file is required. Re-select it in Settings.');
+      const writer = await this.handle.createWritable();
+      await writer.write(JSON.stringify(this.data, null, 2));
+      await writer.close();
+    });
+    return this.writeQueue;
+  }
+
+  async open() {
+    return { objectStoreNames: { contains: (name) => LOCAL_STORES.includes(name) } };
+  }
+  async getAll(storeName) {
+    await this.ensureReady();
+    const rows = this.data.tables[storeName];
+    if (!Array.isArray(rows)) return [];
+    return storeName === 'report_settings' ? normalizeReportSettings(rows) : rows.map((row) => ({ ...row }));
+  }
+  async get(storeName, key) {
+    const keyField = getKeyField(storeName);
+    return (await this.getAll(storeName)).find((row) => String(row?.[keyField]) === String(key) || String(row?.id) === String(key)) || null;
+  }
+  async add(storeName, item) {
+    await this.ensureReady();
+    if (!LOCAL_STORES.includes(storeName)) throw new Error(`Unsupported database table: ${storeName}`);
+    const normalized = storeName === 'report_settings' ? packReportSetting(item) : { ...item };
+    this.data.tables[storeName].push(normalized);
+    await this.persist();
+    return normalized.id || normalized[getKeyField(storeName)];
+  }
+  async put(storeName, item) {
+    await this.ensureReady();
+    if (!LOCAL_STORES.includes(storeName)) throw new Error(`Unsupported database table: ${storeName}`);
+    const normalized = storeName === 'report_settings' ? packReportSetting(item) : { ...item };
+    const keyField = getKeyField(storeName);
+    const key = normalized[keyField] ?? normalized.id;
+    const rows = this.data.tables[storeName];
+    const index = rows.findIndex((row) => String(row?.[keyField]) === String(key) || String(row?.id) === String(key));
+    if (index >= 0) rows[index] = normalized;
+    else rows.push(normalized);
+    await this.persist();
+    return normalized.id || key;
+  }
+  async delete(storeName, key) {
+    await this.ensureReady();
+    const rows = this.data.tables[storeName] || [];
+    const index = rows.findIndex((row) => String(row?.[getKeyField(storeName)]) === String(key) || String(row?.id) === String(key));
+    if (index < 0) return false;
+    rows.splice(index, 1);
+    await this.persist();
+    return true;
+  }
+  async batchSave(storeName, { toPut = [], toDelete = [] } = {}) {
+    await this.ensureReady();
+    if (!LOCAL_STORES.includes(storeName)) throw new Error(`Unsupported database table: ${storeName}`);
+    const keyField = getKeyField(storeName);
+    const rows = this.data.tables[storeName];
+    for (const item of toPut) {
+      const normalized = storeName === 'report_settings' ? packReportSetting(item) : { ...item };
+      const key = normalized[keyField] ?? normalized.id;
+      const index = rows.findIndex((row) => String(row?.[keyField]) === String(key) || String(row?.id) === String(key));
+      if (index >= 0) rows[index] = normalized;
+      else rows.push(normalized);
+    }
+    if (toDelete.length) {
+      this.data.tables[storeName] = rows.filter((row) => !toDelete.some((key) => String(row?.[keyField]) !== String(key) && String(row?.id) !== String(key)));
+    }
+    if (toPut.length || toDelete.length) await this.persist();
+    return true;
+  }
+  async count(storeName) { return (await this.getAll(storeName)).length; }
+  async queryByIndex(storeName, indexName, value) {
+    return (await this.getAll(storeName)).filter((row) => String(row?.[indexName] ?? '') === String(value ?? ''));
+  }
+  async clear(storeName) {
+    await this.ensureReady();
+    if (!LOCAL_STORES.includes(storeName)) return true;
+    this.data.tables[storeName] = [];
+    await this.persist();
+    return true;
+  }
+  getInfo() { return { name: this.fileName ? `Local JSON (${this.fileName})` : 'Local JSON file', version: '1' }; }
+  close() { }
+}
+
+const remoteDb = new RemoteStoreAdapter();
+const localDb = new JsonFileStoreAdapter();
+export const getDatabaseMode = () => localStorage.getItem(MODE_KEY) === 'offline' ? 'offline' : 'online';
+export const setDatabaseMode = (mode) => {
+  localStorage.setItem(MODE_KEY, mode === 'offline' ? 'offline' : 'online');
+  clearResourceMemoryCache();
+};
+export const selectLocalDatabaseFile = () => localDb.selectFile();
+export const getLocalDatabaseName = async () => {
+  try { await localDb.ensureReady(); return localDb.fileName; } catch { return ''; }
+};
+export const exportDatabaseSnapshot = async () => {
+  clearResourceMemoryCache();
+  const snapshot = { app: 'SmartSchool Management System', version: '1.0.0', exportedAt: new Date().toISOString(), tables: {} };
+  for (const store of LOCAL_STORES) snapshot.tables[store] = await remoteDb.getAll(store);
+  return JSON.stringify(snapshot, null, 2);
+};
+export const exportCurrentDatabaseSnapshot = async () => {
+  const snapshot = { app: 'SmartSchool Management System', version: '1.0.0', exportedAt: new Date().toISOString(), tables: {} };
+  for (const store of LOCAL_STORES) snapshot.tables[store] = await activeAdapter().getAll(store);
+  return JSON.stringify(snapshot, null, 2);
+};
+
+function activeAdapter() { return getDatabaseMode() === 'offline' ? localDb : remoteDb; }
+function createDatabaseFacade() {
+  return new Proxy({}, {
+    get(_target, property) {
+      const adapter = activeAdapter();
+      const value = adapter[property];
+      return typeof value === 'function' ? value.bind(adapter) : value;
+    }
+  });
+}
+
+export const globalDb = createDatabaseFacade();
+export const db = createDatabaseFacade();
 
 export const WORKSPACE_SYNCABLE_STORES = new Set(Object.keys(STORE_TO_RESOURCE));
 export function setWorkspaceMutationCallback() { }

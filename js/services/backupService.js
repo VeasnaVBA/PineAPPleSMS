@@ -1,4 +1,4 @@
-import { db } from '../database/db.js';
+import { db, exportDatabaseSnapshot, exportCurrentDatabaseSnapshot } from '../database/db.js';
 import { seedInitialData } from '../database/seed.js';
 import { SettingsService } from './settingsService.js';
 import { WorkspaceSetupService } from './workspaceSetupService.js';
@@ -8,46 +8,7 @@ export const BackupService = {
    * Export all database stores into a single timestamped JSON string
    */
   async exportFullDatabase() {
-    const stores = [
-      'students',
-      'teachers',
-      'classes',
-      'groups',
-      'academicYears',
-      'attendance',
-      'scores',
-      'subjects',
-      'settings',
-      'schools',
-      'report_settings',
-      'registration_queue'
-    ];
-
-    const backupData = {
-      app: 'SmartSchool Management System',
-      version: '1.0.0',
-      exportedAt: new Date().toISOString(),
-      tables: {}
-    };
-
-    for (const storeName of stores) {
-      const items = await db.getAll(storeName);
-      
-      // If items contain Blobs (e.g. photos in students or teachers),
-      // convert them to Base64 data URLs for backup export portability
-      const serializableItems = await Promise.all(items.map(async (item) => {
-        const copy = { ...item };
-        if (copy.photoBlob instanceof Blob) {
-          copy.photoBase64 = await this.blobToBase64(copy.photoBlob);
-          delete copy.photoBlob;
-        }
-        return copy;
-      }));
-
-      backupData.tables[storeName] = serializableItems;
-    }
-
-    return JSON.stringify(backupData, null, 2);
+    return exportDatabaseSnapshot();
   },
 
   /**
@@ -61,8 +22,8 @@ export const BackupService = {
     a.download = filename;
     document.body.appendChild(a);
     a.click();
-    document.body.removeChild(link => link?.remove?.());
-    URL.revokeObjectURL(url);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 100);
   },
 
   /**
@@ -107,7 +68,7 @@ export const BackupService = {
    * Automatically generate a safety backup download of current data before restoring
    */
   async createSafetyBackup() {
-    const json = await this.exportFullDatabase();
+    const json = await exportCurrentDatabaseSnapshot();
     const dateStr = new Date().toISOString().replace(/[:.]/g, '-');
     const filename = `SchoolManagement_SafetyBackup_${dateStr}.json`;
     

@@ -3,7 +3,7 @@
  * Manages role-based sidebar menus and granular capabilities.
  * Persists customized settings in IndexedDB (settings store).
  */
-import { db } from '../database/db.js';
+import { db, getDatabaseMode } from '../database/db.js';
 
 export const MENU_KEYS = [
   'dashboard',
@@ -148,6 +148,13 @@ class PermissionService {
     if (cachedPermissions) {
       this.customPermissions = cachedPermissions;
       this.refreshCachedPermissions();
+      return this.customPermissions;
+    }
+
+    if (getDatabaseMode() === 'offline') {
+      const record = await db.get('settings', 'role_permissions').catch(() => null);
+      this.customPermissions = record?.value || JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS));
+      try { localStorage.setItem('role_permissions_cache', JSON.stringify(this.customPermissions)); } catch (_) {}
       return this.customPermissions;
     }
 

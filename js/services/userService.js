@@ -2,7 +2,7 @@
  * User Management Service
  * Manages user accounts directly via /api/users (Google Sheets Users tab).
  */
-import { globalDb, db } from '../database/db.js';
+import { globalDb, db, getDatabaseMode } from '../database/db.js';
 import { authService } from './authService.js';
 import { i18n } from '../i18n/i18n.js';
 
@@ -83,6 +83,23 @@ export const UserService = {
       sheetId: String(sheetId || '').trim()
     };
 
+    if (getDatabaseMode() === 'offline') {
+      const user = {
+        id: `user-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+        username: cleanUsername,
+        passwordHash: password.trim(),
+        displayName: newUser.displayName,
+        role: cleanRole,
+        classId: newUser.classId,
+        status: 'ACTIVE',
+        permissions: newUser.permissions,
+        sheetId: newUser.sheetId
+      };
+      await globalDb.add('users', user);
+      return user;
+    }
+
     const res = await fetch('/api/users', {
       method: 'POST',
       credentials: 'include',
@@ -133,7 +150,14 @@ export const UserService = {
       updates.sheetId = String(sheetId || '').trim();
     }
 
-    await globalDb.put('users', updates);
+    if (getDatabaseMode() === 'offline') {
+      const { password: newPassword, ...localUpdates } = updates;
+      if (newPassword) localUpdates.passwordHash = newPassword;
+      localUpdates.updatedAt = new Date().toISOString();
+      await globalDb.put('users', localUpdates);
+    } else {
+      await globalDb.put('users', updates);
+    }
     return await this.getById(id);
   },
 

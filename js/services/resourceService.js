@@ -26,6 +26,7 @@ export function hasFreshResource(resourceName) {
 }
 
 export async function preloadWorkspaceBootstrap() {
+  if (typeof localStorage !== 'undefined' && localStorage.getItem('smartschool-database-mode') === 'offline') return false;
   if (_bootstrapPromise) return _bootstrapPromise;
   _bootstrapPromise = (async () => {
     try {
