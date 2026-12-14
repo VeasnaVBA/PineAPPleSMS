@@ -139,13 +139,35 @@ class PermissionService {
    * Load stored permissions from database
    */
   async load() {
+    let cachedPermissions = null;
+    try {
+      const cached = localStorage.getItem('role_permissions_cache');
+      if (cached) cachedPermissions = JSON.parse(cached);
+    } catch (_) {}
+
     try {
       // The admin manages menu permissions centrally, including for teachers with their own Sheet.
-      const response = await fetch('/api/settings?key=role_permissions', { cache: 'no-store' });
-      if (!response.ok) throw new Error(`Permission lookup failed (HTTP ${response.status})`);
-      const { data: record } = await response.json();
+      let record = null;
+      let lastError = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const response = await fetch('/api/settings?key=role_permissions', {
+            cache: 'no-store',
+            credentials: 'include'
+          });
+          if (!response.ok) throw new Error(`Permission lookup failed (HTTP ${response.status})`);
+          ({ data: record } = await response.json());
+          lastError = null;
+          break;
+        } catch (err) {
+          lastError = err;
+          if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 300));
+        }
+      }
+      if (lastError) throw lastError;
       if (record && record.value) {
         this.customPermissions = record.value;
+        try { localStorage.setItem('role_permissions_cache', JSON.stringify(record.value)); } catch (_) {}
         if (this.customPermissions.TEACHER) {
           if (!this.customPermissions.TEACHER.schools) this.customPermissions.TEACHER.schools = true;
           if (!this.customPermissions.TEACHER.teachers) this.customPermissions.TEACHER.teachers = true;
@@ -168,10 +190,11 @@ class PermissionService {
         }
       } else {
         this.customPermissions = JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS));
+        try { localStorage.removeItem('role_permissions_cache'); } catch (_) {}
       }
     } catch (err) {
       console.warn('Could not load permissions from DB, using defaults:', err);
-      this.customPermissions = JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS));
+      this.customPermissions = cachedPermissions || JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS));
     }
     return this.customPermissions;
   }
@@ -339,6 +362,7 @@ class PermissionService {
     });
 
     this.customPermissions = pendingPermissions;
+    try { localStorage.setItem('role_permissions_cache', JSON.stringify(pendingPermissions)); } catch (_) {}
 
     try {
       await db.put('activityLogs', {
