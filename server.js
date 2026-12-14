@@ -55,6 +55,7 @@ const server = http.createServer(async (req, res) => {
   if (reqPath === '/api/logout') return logoutHandler(req, res);
   if (reqPath === '/api/me') return meHandler(req, res);
   if (reqPath === '/api/bootstrap') return bootstrapHandler(req, res);
+  if (reqPath === '/api/offline-database') return require('./api/offline-database')(req, res);
   if (reqPath.startsWith('/api/')) return resourceHandler(req, res);
 
   let staticPath = reqPath === '/' ? '/index.html' : reqPath;

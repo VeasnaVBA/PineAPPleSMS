@@ -3,7 +3,7 @@
  * Uses /api/login, /api/logout, and /api/me with httpOnly JWT cookies.
  * Zero localStorage, sessionStorage, or IndexedDB usage.
  */
-import { globalDb } from '../database/db.js';
+import { globalDb, getDatabaseMode, hasPersonalDatabase } from '../database/db.js';
 import { apiRequest, clearResourceMemoryCache } from './resourceService.js';
 import { permissionService } from './permissionService.js';
 import { LocationService } from './locationService.js';
@@ -128,6 +128,7 @@ class AuthService {
    * Check existing httpOnly JWT cookie session on page load
    */
   async checkSession() {
+    if (await hasPersonalDatabase().catch(() => true)) return null;
     try {
       const res = await fetch('/api/me', {
         method: 'GET',
@@ -163,6 +164,13 @@ class AuthService {
       throw new Error('Please enter both username and password.');
     }
 
+    if (await hasPersonalDatabase()) {
+      const user = await this.checkOfflinePassword(cleanUsername, cleanPassword);
+      this.clearServiceCaches();
+      this.currentUser = user;
+      this.notify(user);
+      return user;
+    }
     const res = await fetch('/api/login', {
       method: 'POST',
       credentials: 'include',
@@ -203,6 +211,21 @@ class AuthService {
     return this.currentUser;
   }
 
+  async checkOfflinePassword(username, password) {
+    const accounts = await globalDb.getAll('users');
+    const account = accounts.find(row => String(row.username).toLowerCase() === username);
+    if (!accounts.some(row => /^\$2[aby]\$/.test(row.passwordHash || ''))) {
+      throw new Error('Choose a personal database downloaded from Settings to sign in offline.');
+    }
+    await import('../../assets/vendor/bcrypt.js');
+    if (!account || String(account.status || 'ACTIVE').toUpperCase() !== 'ACTIVE' ||
+        !await globalThis.bcrypt.compare(password, account.passwordHash || '')) {
+      throw new Error('Invalid offline username or password.');
+    }
+    const { passwordHash, password: unused, ...safeUser } = account;
+    return safeUser;
+  }
+
   updateSessionUser(updates = {}) {
     if (!this.currentUser) return null;
     this.currentUser = { ...this.currentUser, ...updates };
@@ -219,6 +242,9 @@ class AuthService {
     if (!cleanPassword) {
       throw new Error('Please enter your password.');
     }
+    if (await hasPersonalDatabase()) {
+      return Boolean(await this.checkOfflinePassword(currentUser.username.toLowerCase(), cleanPassword).catch(() => null));
+    }
     const res = await fetch('/api/login', {
       method: 'POST',
       credentials: 'include',
@@ -230,7 +256,7 @@ class AuthService {
 
   async logout() {
     try {
-      await apiRequest('/api/logout', { method: 'POST' });
+      if (getDatabaseMode() === 'online') await apiRequest('/api/logout', { method: 'POST' });
     } catch (_) {}
     clearResourceMemoryCache();
     this.currentUser = null;

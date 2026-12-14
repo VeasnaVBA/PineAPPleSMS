@@ -139,6 +139,11 @@ class PermissionService {
    * Load stored permissions from database
    */
   async load() {
+    if (getDatabaseMode() === 'offline') {
+      const record = await db.get('settings', 'role_permissions').catch(() => null);
+      this.customPermissions = record?.value || JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS));
+      return this.customPermissions;
+    }
     let cachedPermissions = null;
     try {
       const cached = localStorage.getItem('role_permissions_cache');
@@ -151,12 +156,6 @@ class PermissionService {
       return this.customPermissions;
     }
 
-    if (getDatabaseMode() === 'offline') {
-      const record = await db.get('settings', 'role_permissions').catch(() => null);
-      this.customPermissions = record?.value || JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS));
-      try { localStorage.setItem('role_permissions_cache', JSON.stringify(this.customPermissions)); } catch (_) {}
-      return this.customPermissions;
-    }
 
     try {
       // The admin manages menu permissions centrally, including for teachers with their own Sheet.
@@ -395,7 +394,9 @@ class PermissionService {
     });
 
     this.customPermissions = pendingPermissions;
-    try { localStorage.setItem('role_permissions_cache', JSON.stringify(pendingPermissions)); } catch (_) {}
+    if (getDatabaseMode() === 'online') {
+      try { localStorage.setItem('role_permissions_cache', JSON.stringify(pendingPermissions)); } catch (_) {}
+    }
 
     try {
       await db.put('activityLogs', {

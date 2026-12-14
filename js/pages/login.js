@@ -5,6 +5,7 @@
  * - Light Mode: Clean crisp white background (#f4f4f5) with white card (#ffffff) and black button
  */
 import { authService } from '../services/authService.js';
+import { getDatabaseMode, selectLocalDatabaseFile, setDatabaseMode } from '../database/db.js';
 import { themeService } from '../services/themeService.js';
 import { i18n, t } from '../i18n/i18n.js';
 import { getIcon } from '../components/icons.js';
@@ -145,6 +146,10 @@ export class LoginPage {
               `}
             </button>
           </form>
+          <div class="mt-3 flex justify-center gap-3 text-xs">
+            <button type="button" data-open-local>Open local JSON database</button>
+            ${getDatabaseMode() === 'offline' ? '<button type="button" data-use-online>Use online sign-in</button>' : ''}
+          </div>
 
           <!-- Request Access Link -->
           <div class="mt-4 text-center text-xs ${newToTextClass}">
@@ -162,6 +167,19 @@ export class LoginPage {
   }
 
   bindEvents() {
+    this.container.querySelector('[data-open-local]')?.addEventListener('click', async () => {
+      try {
+        await selectLocalDatabaseFile();
+        this.render();
+        toast.info('Sign in with the account saved in this file.');
+      } catch (err) {
+        if (err.name !== 'AbortError') toast.error(err.message);
+      }
+    });
+    this.container.querySelector('[data-use-online]')?.addEventListener('click', () => {
+      setDatabaseMode('online');
+      window.location.reload();
+    });
 
     // Password visibility toggle
     const toggleBtn = document.getElementById('btn-toggle-password');

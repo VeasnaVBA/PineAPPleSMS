@@ -6,6 +6,11 @@ import { globalDb, db, getDatabaseMode } from '../database/db.js';
 import { authService } from './authService.js';
 import { i18n } from '../i18n/i18n.js';
 
+async function hashLocalPassword(password) {
+  await import('../../assets/vendor/bcrypt.js');
+  return globalThis.bcrypt.hash(password, 10);
+}
+
 export const UserService = {
   async getAll() {
     const users = await globalDb.getAll('users');
@@ -88,7 +93,7 @@ export const UserService = {
         id: `user-${Date.now()}`,
         createdAt: new Date().toISOString(),
         username: cleanUsername,
-        passwordHash: password.trim(),
+        passwordHash: await hashLocalPassword(password.trim()),
         displayName: newUser.displayName,
         role: cleanRole,
         classId: newUser.classId,
@@ -97,7 +102,7 @@ export const UserService = {
         sheetId: newUser.sheetId
       };
       await globalDb.add('users', user);
-      return user;
+      return this.getById(user.id);
     }
 
     const res = await fetch('/api/users', {
@@ -152,9 +157,9 @@ export const UserService = {
 
     if (getDatabaseMode() === 'offline') {
       const { password: newPassword, ...localUpdates } = updates;
-      if (newPassword) localUpdates.passwordHash = newPassword;
+      if (newPassword) localUpdates.passwordHash = await hashLocalPassword(newPassword);
       localUpdates.updatedAt = new Date().toISOString();
-      await globalDb.put('users', localUpdates);
+      await globalDb.put('users', { ...user, ...localUpdates });
     } else {
       await globalDb.put('users', updates);
     }

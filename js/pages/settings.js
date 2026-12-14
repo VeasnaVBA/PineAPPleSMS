@@ -469,12 +469,15 @@ export const SettingsPage = {
             </button>
           </div>
           <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <button id="download-personal-db" type="button" class="btn-primary px-4 py-2 rounded-lg text-sm" ${databaseMode === 'offline' ? 'disabled' : ''}>
+              ${currentLocale === 'km' ? 'ទាញយកមូលដ្ឋានទិន្នន័យផ្ទាល់ខ្លួន (JSON)' : 'Download my offline database (JSON)'}
+            </button>
             <button id="btn-select-local-database" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-border bg-card hover:bg-muted/70 text-xs sm:text-sm font-medium transition-colors">
               ${getIcon('folder', 'w-4 h-4')}<span>${localDatabaseName ? 'Choose another database file' : 'Choose local database file'}</span>
             </button>
             <span class="text-xs text-muted-foreground" id="local-database-status">${localDatabaseName ? `Selected: ${localDatabaseName}` : 'No local database file selected.'}</span>
           </div>
-          <p class="text-[11px] text-muted-foreground">To start, download the JSON database below, then choose that file here. Local file access requires Chrome or Edge on HTTPS.</p>
+          <p class="text-[11px] text-muted-foreground">Download your personal database while online. Open it here or on the sign-in page to use your offline account.</p>
         </div>
 
         <!-- Google Sheets Direct API Status -->
@@ -834,6 +837,20 @@ export const SettingsPage = {
     const saveAutoSaveBtn = container.querySelector('#btn-settings-save-auto-save-interval');
 
     // Export Full Database
+    const download = container.querySelector('#download-personal-db');
+    download?.addEventListener('click', async () => {
+      download.disabled = true;
+      try {
+        const response = await fetch('/api/offline-database', { credentials: 'include', cache: 'no-store' });
+        const snapshot = await response.json();
+        if (!response.ok) throw new Error(snapshot.error || 'Download failed.');
+        BackupService.downloadJSON(JSON.stringify(snapshot, null, 2), `SmartSchool-${snapshot.account.username}.json`);
+      } catch (err) {
+        toast.error(err.message);
+      } finally {
+        download.disabled = false;
+      }
+    });
     container.querySelector('#btn-export-full-db')?.addEventListener('click', async () => {
       try {
         toast.info('Packaging complete database snapshot...');
@@ -851,14 +868,14 @@ export const SettingsPage = {
       try {
         const name = await selectLocalDatabaseFile();
         toast.success(`Using ${name} as the local database.`);
-        window.router?.loadRoute('settings', true);
+        await authService.logout();
       } catch (err) {
         if (err?.name !== 'AbortError') toast.error(err.message, 'Local Database Error');
       }
     });
     container.querySelector('#btn-database-online')?.addEventListener('click', () => {
       setDatabaseMode('online');
-      window.router?.loadRoute('settings', true);
+      window.location.reload();
     });
     container.querySelector('#btn-database-offline')?.addEventListener('click', async () => {
       if (!await getLocalDatabaseName()) {
@@ -867,7 +884,7 @@ export const SettingsPage = {
         return;
       }
       setDatabaseMode('offline');
-      window.router?.loadRoute('settings', true);
+      await authService.logout();
     });
 
     // Trigger Restore File Input

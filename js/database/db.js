@@ -224,6 +224,24 @@ class RemoteStoreAdapter {
   close() { }
 }
 
+function unpackDatabase(parsed) {
+  if (parsed?.format === 'smartschool-personal-v1') {
+    if (!parsed.account?.id || !parsed.account.passwordHash || !parsed.workspace || !parsed.adminSettings) {
+      throw new Error('Incomplete personal database. Download it again from Settings.');
+    }
+    return { format: parsed.format, exportedAt: parsed.exportedAt, adminSettings: parsed.adminSettings,
+      tables: { ...parsed.workspace, users: [parsed.account] } };
+  }
+  if (!parsed?.tables || !Array.isArray(parsed.tables.students)) throw new Error('Invalid SmartSchool database.');
+  return parsed;
+}
+
+function packDatabase(data) {
+  if (!data.format) return data;
+  const { users, ...workspace } = data.tables;
+  return { format: data.format, exportedAt: data.exportedAt, account: users[0], adminSettings: data.adminSettings, workspace };
+}
+
 class JsonFileStoreAdapter {
   constructor() {
     this.data = null;
@@ -241,8 +259,7 @@ class JsonFileStoreAdapter {
     const permission = await handle.requestPermission({ mode: 'readwrite' });
     if (permission !== 'granted') throw new Error('Write access to the selected database file was not granted.');
     const parsed = JSON.parse(await (await handle.getFile()).text());
-    if (!parsed || typeof parsed.tables !== 'object' || !parsed.tables) throw new Error('This file does not contain a SmartSchool database (missing tables).');
-    const data = { ...parsed, tables: { ...parsed.tables } };
+    const data = unpackDatabase(parsed);
     for (const store of LOCAL_STORES) if (!Array.isArray(data.tables[store])) data.tables[store] = [];
     this.handle = handle;
     this.fileName = handle.name;
@@ -259,21 +276,20 @@ class JsonFileStoreAdapter {
     const permission = await handle.queryPermission({ mode: 'readwrite' });
     if (permission !== 'granted') throw new Error('Access to the local database file expired. Re-select it in Settings to continue.');
     const parsed = JSON.parse(await (await handle.getFile()).text());
-    if (!parsed || typeof parsed.tables !== 'object' || !parsed.tables) throw new Error('The selected file is not a valid SmartSchool JSON database.');
     this.handle = handle;
     this.fileName = handle.name;
-    this.data = { ...parsed, tables: { ...parsed.tables } };
+    this.data = unpackDatabase(parsed);
     for (const store of LOCAL_STORES) if (!Array.isArray(this.data.tables[store])) this.data.tables[store] = [];
   }
 
   async persist() {
     await this.ensureReady();
     this.data.exportedAt = new Date().toISOString();
-    this.writeQueue = this.writeQueue.then(async () => {
+    this.writeQueue = this.writeQueue.catch(() => {}).then(async () => {
       const permission = await this.handle.queryPermission({ mode: 'readwrite' });
       if (permission !== 'granted') throw new Error('Write permission to the local database file is required. Re-select it in Settings.');
       const writer = await this.handle.createWritable();
-      await writer.write(JSON.stringify(this.data, null, 2));
+      await writer.write(JSON.stringify(packDatabase(this.data), null, 2));
       await writer.close();
     });
     return this.writeQueue;
@@ -294,6 +310,7 @@ class JsonFileStoreAdapter {
   }
   async add(storeName, item) {
     await this.ensureReady();
+    if (this.data.format && storeName === 'users') throw new Error('A personal database contains only its owner account.');
     if (!LOCAL_STORES.includes(storeName)) throw new Error(`Unsupported database table: ${storeName}`);
     const normalized = storeName === 'report_settings' ? packReportSetting(item) : { ...item };
     this.data.tables[storeName].push(normalized);
@@ -302,19 +319,23 @@ class JsonFileStoreAdapter {
   }
   async put(storeName, item) {
     await this.ensureReady();
+    if (this.data.format && storeName === 'users' && item.id !== this.data.tables.users[0]?.id) {
+      throw new Error('Only the owner account can be updated in this database.');
+    }
     if (!LOCAL_STORES.includes(storeName)) throw new Error(`Unsupported database table: ${storeName}`);
     const normalized = storeName === 'report_settings' ? packReportSetting(item) : { ...item };
     const keyField = getKeyField(storeName);
     const key = normalized[keyField] ?? normalized.id;
     const rows = this.data.tables[storeName];
     const index = rows.findIndex((row) => String(row?.[keyField]) === String(key) || String(row?.id) === String(key));
-    if (index >= 0) rows[index] = normalized;
+    if (index >= 0) rows[index] = { ...rows[index], ...normalized };
     else rows.push(normalized);
     await this.persist();
     return normalized.id || key;
   }
   async delete(storeName, key) {
     await this.ensureReady();
+    if (this.data.format && storeName === 'users') throw new Error('The file owner cannot be removed.');
     const rows = this.data.tables[storeName] || [];
     const index = rows.findIndex((row) => String(row?.[getKeyField(storeName)]) === String(key) || String(row?.id) === String(key));
     if (index < 0) return false;
@@ -324,6 +345,7 @@ class JsonFileStoreAdapter {
   }
   async batchSave(storeName, { toPut = [], toDelete = [] } = {}) {
     await this.ensureReady();
+    if (this.data.format && storeName === 'users') throw new Error('Use the account editor to update the file owner.');
     if (!LOCAL_STORES.includes(storeName)) throw new Error(`Unsupported database table: ${storeName}`);
     const keyField = getKeyField(storeName);
     const rows = this.data.tables[storeName];
@@ -335,7 +357,7 @@ class JsonFileStoreAdapter {
       else rows.push(normalized);
     }
     if (toDelete.length) {
-      this.data.tables[storeName] = rows.filter((row) => !toDelete.some((key) => String(row?.[keyField]) !== String(key) && String(row?.id) !== String(key)));
+      this.data.tables[storeName] = rows.filter((row) => !toDelete.some((key) => String(row?.[keyField]) === String(key) || String(row?.id) === String(key)));
     }
     if (toPut.length || toDelete.length) await this.persist();
     return true;
@@ -346,6 +368,7 @@ class JsonFileStoreAdapter {
   }
   async clear(storeName) {
     await this.ensureReady();
+    if (this.data.format && storeName === 'users') throw new Error('The file owner cannot be removed.');
     if (!LOCAL_STORES.includes(storeName)) return true;
     this.data.tables[storeName] = [];
     await this.persist();
@@ -363,6 +386,11 @@ export const setDatabaseMode = (mode) => {
   clearResourceMemoryCache();
 };
 export const selectLocalDatabaseFile = () => localDb.selectFile();
+export async function hasPersonalDatabase() {
+  if (getDatabaseMode() !== 'offline') return false;
+  await localDb.ensureReady();
+  return localDb.data.format === 'smartschool-personal-v1';
+}
 export const getLocalDatabaseName = async () => {
   try { await localDb.ensureReady(); return localDb.fileName; } catch { return ''; }
 };
