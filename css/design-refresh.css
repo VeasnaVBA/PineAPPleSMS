@@ -924,6 +924,11 @@ textarea {
   min-height: var(--component-height-field, 40px) !important;
 }
 
+/* Keep sidebar hover and active menu highlights square in every theme. */
+#sidebar-container .sidebar-nav .nav-link {
+  border-radius: 0 !important;
+}
+
 .appearance-panel { container-type: inline-size; }
 .appearance-choices {
   display: grid;
