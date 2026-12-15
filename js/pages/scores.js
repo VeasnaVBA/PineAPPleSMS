@@ -4603,30 +4603,29 @@ export const ScoresPage = {
     let selectedYear = this.state.activeYear || (typeof academicYears[0] === 'string' ? academicYears[0] : (academicYears[0]?.name || '2025–2026'));
     let selectedPeriod = this.state.selectedPeriod || 'November';
     let selectedReportDate = new Date();
-    let showHonorPhotos = true;
+    let showHonorPhotos = false;
     let currentClassName = '';
     const honorBoxStorageKey = 'pineapple-honor-roll-box-layout-v1';
     const honorBoxStyles = {
-      floral: { label: '1 · Green floral', border: '2px solid', radius: '2px', shadow: 'none', background: '#ffffff', ornament: true },
-      double: { label: '2 · Royal double', border: '4px double', radius: '0px', shadow: 'none', background: '#ffffff', ornament: false },
-      gold: { label: '3 · Classic gold', border: '3px ridge', radius: '5px', shadow: '0 2px 6px #b7791f44', background: '#fffdf5', ornament: false },
-      red: { label: '4 · Khmer red', border: '3px solid', radius: '0px', shadow: 'inset 0 0 0 3px #ffffff', background: '#fffafa', ornament: true },
-      dotted: { label: '5 · Dotted', border: '3px dotted', radius: '10px', shadow: 'none', background: '#ffffff', ornament: false },
-      dashed: { label: '6 · Dashed', border: '3px dashed', radius: '4px', shadow: 'none', background: '#ffffff', ornament: false },
-      rounded: { label: '7 · Soft rounded', border: '2px solid', radius: '20px', shadow: '0 3px 10px #0f172a22', background: '#ffffff', ornament: false },
-      shadow: { label: '8 · Raised card', border: '2px solid', radius: '8px', shadow: '0 5px 14px #0f172a33', background: '#ffffff', ornament: false },
-      elegant: { label: '9 · Elegant corner', border: '5px double', radius: '12px', shadow: 'inset 0 0 0 2px #ffffff', background: '#fffdfd', ornament: true },
-      modern: { label: '10 · Modern gradient', border: '3px solid', radius: '14px', shadow: '0 3px 10px #0f172a22', background: 'linear-gradient(135deg, #ffffff, #f1f5f9)', ornament: false }
+      floral: { label: '1 · Green floral', color: '#16803c', border: '2px solid', radius: '2px', shadow: 'none', background: '#ffffff', ornament: true },
+      double: { label: '2 · Royal double', color: '#1e3a8a', border: '4px double', radius: '0px', shadow: 'none', background: '#ffffff', ornament: false },
+      gold: { label: '3 · Classic gold', color: '#b7791f', border: '3px ridge', radius: '5px', shadow: '0 2px 6px #b7791f44', background: '#fffdf5', ornament: false },
+      red: { label: '4 · Khmer red', color: '#dc2626', border: '3px solid', radius: '0px', shadow: 'inset 0 0 0 3px #ffffff', background: '#fffafa', ornament: true },
+      dotted: { label: '5 · Dotted', color: '#6d28d9', border: '3px dotted', radius: '10px', shadow: 'none', background: '#ffffff', ornament: false },
+      dashed: { label: '6 · Dashed', color: '#0f766e', border: '3px dashed', radius: '4px', shadow: 'none', background: '#ffffff', ornament: false },
+      rounded: { label: '7 · Soft rounded', color: '#2563eb', border: '2px solid', radius: '20px', shadow: '0 3px 10px #0f172a22', background: '#ffffff', ornament: false },
+      shadow: { label: '8 · Raised card', color: '#475569', border: '2px solid', radius: '8px', shadow: '0 5px 14px #0f172a33', background: '#ffffff', ornament: false },
+      elegant: { label: '9 · Elegant corner', color: '#be185d', border: '5px double', radius: '12px', shadow: 'inset 0 0 0 2px #ffffff', background: '#fffdfd', ornament: true },
+      modern: { label: '10 · Modern gradient', color: '#0891b2', border: '3px solid', radius: '14px', shadow: '0 3px 10px #0f172a22', background: 'linear-gradient(135deg, #ffffff, #f1f5f9)', ornament: false }
     };
-    let honorBoxPreferences = { style: 'floral', color: '#16803c', positions: {}, sizes: {} };
+    let honorBoxPreferences = { style: 'floral', positions: {}, sizes: {} };
     try {
       const savedBoxPreferences = JSON.parse(localStorage.getItem(honorBoxStorageKey) || 'null');
       if (savedBoxPreferences && typeof savedBoxPreferences === 'object') {
         honorBoxPreferences = {
           style: honorBoxStyles[savedBoxPreferences.style] ? savedBoxPreferences.style : 'floral',
-          color: /^#[0-9a-f]{6}$/i.test(savedBoxPreferences.color || '') ? savedBoxPreferences.color : '#16803c',
-          positions: savedBoxPreferences.positions && typeof savedBoxPreferences.positions === 'object' ? savedBoxPreferences.positions : {},
-          sizes: savedBoxPreferences.sizes && typeof savedBoxPreferences.sizes === 'object' ? savedBoxPreferences.sizes : {}
+          positions: {},
+          sizes: {}
         };
       }
     } catch (_) {}
@@ -4805,11 +4804,11 @@ export const ScoresPage = {
       root.querySelectorAll('.honor-roll-student-card').forEach((card) => {
         const style = honorBoxStyles[honorBoxPreferences.style] || honorBoxStyles.floral;
         card.dataset.frameStyle = honorBoxPreferences.style;
-        card.style.setProperty('border', `${style.border} ${honorBoxPreferences.color}`, 'important');
+        card.style.setProperty('border', `${style.border} ${style.color}`, 'important');
         card.style.setProperty('border-radius', style.radius, 'important');
         card.style.setProperty('box-shadow', style.shadow, 'important');
         card.style.setProperty('background', style.background, 'important');
-        card.style.setProperty('border-color', honorBoxPreferences.color, 'important');
+        card.style.setProperty('border-color', style.color, 'important');
         card.style.cursor = honorBoxMoveEnabled ? 'move' : '';
         card.style.touchAction = '';
         const slot = card.dataset.slotIndex;
@@ -4820,8 +4819,8 @@ export const ScoresPage = {
         if (ornament) {
           ornament.style.display = style.ornament ? 'block' : 'none';
           ornament.querySelectorAll('[data-box-accent]').forEach((shape) => {
-            shape.setAttribute('stroke', honorBoxPreferences.color);
-            if (shape.dataset.boxFillAccent === 'true') shape.setAttribute('fill', honorBoxPreferences.color);
+            shape.setAttribute('stroke', style.color);
+            if (shape.dataset.boxFillAccent === 'true') shape.setAttribute('fill', style.color);
           });
         }
 
@@ -5052,6 +5051,23 @@ export const ScoresPage = {
       defaultFontFamily: 'Khmer OS Siemreap',
       defaultFontSize: 10,
       renderHeaderControls: (controlsContainer, viewer) => {
+        controlsContainer.className = 'flex items-center gap-2 px-1 py-1';
+        controlsContainer.innerHTML = `
+          <div class="flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-khmer shadow-xs">
+            <label for="rv-honor-box-style" class="font-medium text-muted-foreground whitespace-nowrap">${isKm ? 'រចនាប្រអប់:' : 'Box style:'}</label>
+            <select id="rv-honor-box-style" aria-label="Honor roll box style" class="h-8 min-w-[170px] px-2 rounded-md border border-input bg-card text-xs font-medium text-foreground cursor-pointer">
+              ${Object.entries(honorBoxStyles).map(([key, style]) => `<option value="${key}" ${key === honorBoxPreferences.style ? 'selected' : ''}>${style.label}</option>`).join('')}
+            </select>
+          </div>
+        `;
+        controlsContainer.querySelector('#rv-honor-box-style')?.addEventListener('change', async (event) => {
+          honorBoxPreferences.style = honorBoxStyles[event.target.value] ? event.target.value : 'floral';
+          saveHonorBoxPreferences();
+          if (viewer) await viewer.refreshContent(false);
+        });
+        return;
+
+        // Legacy report filters are intentionally hidden; the report uses the selection made before it opens.
         const schoolOptsHtml = (allSchools || []).map(s => {
           const isSel = s.name === schoolName;
           return `<option value="${escapeHtml(s.name)}" ${isSel ? 'selected' : ''}>${escapeHtml(s.name)}</option>`;
