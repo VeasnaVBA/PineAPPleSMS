@@ -4618,12 +4618,16 @@ export const ScoresPage = {
       elegant: { label: '9 · Elegant corner', color: '#be185d', border: '5px double', radius: '12px', shadow: 'inset 0 0 0 2px #ffffff', background: '#fffdfd', ornament: true },
       modern: { label: '10 · Modern gradient', color: '#0891b2', border: '3px solid', radius: '14px', shadow: '0 3px 10px #0f172a22', background: 'linear-gradient(135deg, #ffffff, #f1f5f9)', ornament: false }
     };
-    let honorBoxPreferences = { style: 'floral', positions: {}, sizes: {} };
+    let honorBoxPreferences = { style: 'floral', dimensions: { width: 290, height: 112 }, positions: {}, sizes: {} };
     try {
       const savedBoxPreferences = JSON.parse(localStorage.getItem(honorBoxStorageKey) || 'null');
       if (savedBoxPreferences && typeof savedBoxPreferences === 'object') {
         honorBoxPreferences = {
           style: honorBoxStyles[savedBoxPreferences.style] ? savedBoxPreferences.style : 'floral',
+          dimensions: {
+            width: Number(savedBoxPreferences.dimensions?.width) >= 180 && Number(savedBoxPreferences.dimensions?.width) <= 320 ? Number(savedBoxPreferences.dimensions.width) : 290,
+            height: Number(savedBoxPreferences.dimensions?.height) >= 60 && Number(savedBoxPreferences.dimensions?.height) <= 400 ? Number(savedBoxPreferences.dimensions.height) : 112
+          },
           positions: {},
           sizes: {}
         };
@@ -4828,12 +4832,9 @@ export const ScoresPage = {
         const startX = Number(savedPosition.x) || 0;
         const startY = Number(savedPosition.y) || 0;
         card.style.transform = `translate(${startX}px, ${startY}px)`;
-        const savedSize = honorBoxPreferences.sizes[slot] || {};
-        if (Number(savedSize.width) > 0) card.style.width = `${Number(savedSize.width)}px`;
-        if (Number(savedSize.height) > 0) {
-          card.style.height = `${Number(savedSize.height)}px`;
-          card.style.minHeight = `${Number(savedSize.height)}px`;
-        }
+        card.style.width = `${honorBoxPreferences.dimensions.width}px`;
+        card.style.height = `${honorBoxPreferences.dimensions.height}px`;
+        card.style.minHeight = `${honorBoxPreferences.dimensions.height}px`;
         let moveHandle = card.querySelector('[data-honor-box-handle]');
         if (honorBoxMoveEnabled && !moveHandle) {
           moveHandle = document.createElement('span');
@@ -4978,7 +4979,7 @@ export const ScoresPage = {
               </g>
             </svg>
             <span style="position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 42px; height: 42px; border-radius: 50%; background: linear-gradient(145deg, #0f5ec9, #062966); color: #ffffff; font-family: 'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', sans-serif; font-size: 22px; line-height: 1; box-shadow: 0 2px 4px rgba(6, 41, 102, 0.25);">${isKm ? rankKh : rankNum}</span>
-            <span contenteditable="true" spellcheck="false" class="outline-none focus:ring-1 focus:ring-primary/40 rounded px-1" style="position: relative; z-index: 1; font-family: 'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', 'Khmer OS Siemreap', sans-serif !important; font-size: 19px !important; line-height: 1.55 !important; font-weight: 700; color: #0f296b; text-align: center;">${escapeHtml(fullName)}</span>
+            <span contenteditable="true" spellcheck="false" class="outline-none focus:ring-1 focus:ring-primary/40 rounded px-1" style="position: relative; z-index: 1; min-width: 0; overflow-wrap: anywhere; white-space: normal; font-family: 'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', 'Khmer OS Siemreap', sans-serif !important; font-size: 19px !important; line-height: 1.55 !important; font-weight: 700; color: #0f296b; text-align: center;">${escapeHtml(fullName)}</span>
           </div>
         `;
       }
@@ -5058,6 +5059,10 @@ export const ScoresPage = {
             <select id="rv-honor-box-style" aria-label="Honor roll box style" class="h-8 min-w-[170px] px-2 rounded-md border border-input bg-card text-xs font-medium text-foreground cursor-pointer">
               ${Object.entries(honorBoxStyles).map(([key, style]) => `<option value="${key}" ${key === honorBoxPreferences.style ? 'selected' : ''}>${style.label}</option>`).join('')}
             </select>
+            <label for="rv-honor-box-width" class="text-muted-foreground whitespace-nowrap">W</label>
+            <input id="rv-honor-box-width" type="number" min="180" max="320" step="1" value="${honorBoxPreferences.dimensions.width}" aria-label="Box width in pixels" class="h-8 w-16 px-1 rounded-md border border-input bg-card text-xs text-foreground" />
+            <label for="rv-honor-box-height" class="text-muted-foreground whitespace-nowrap">H</label>
+            <input id="rv-honor-box-height" type="number" min="60" max="400" step="1" value="${honorBoxPreferences.dimensions.height}" aria-label="Box height in pixels" class="h-8 w-16 px-1 rounded-md border border-input bg-card text-xs text-foreground" />
           </div>
         `;
         controlsContainer.querySelector('#rv-honor-box-style')?.addEventListener('change', async (event) => {
@@ -5065,6 +5070,20 @@ export const ScoresPage = {
           saveHonorBoxPreferences();
           if (viewer) await viewer.refreshContent(false);
         });
+        const bindLiveDimension = (input, dimension, minimum, maximum) => {
+          input?.addEventListener('input', (event) => {
+            const value = Number(event.target.value);
+            if (!Number.isFinite(value) || value < minimum || value > maximum) return;
+            honorBoxPreferences.dimensions[dimension] = value;
+            viewer?.scalerElement?.querySelectorAll('.honor-roll-student-card').forEach((card) => {
+              card.style[dimension] = `${value}px`;
+              if (dimension === 'height') card.style.minHeight = `${value}px`;
+            });
+            saveHonorBoxPreferences();
+          });
+        };
+        bindLiveDimension(controlsContainer.querySelector('#rv-honor-box-width'), 'width', 180, 320);
+        bindLiveDimension(controlsContainer.querySelector('#rv-honor-box-height'), 'height', 60, 400);
         return;
 
         // Legacy report filters are intentionally hidden; the report uses the selection made before it opens.
@@ -5643,9 +5662,9 @@ export const ScoresPage = {
             </div>
 
             <!-- 2. TOP 5 STUDENTS PYRAMID / DIAMOND LAYOUT -->
-            <div style="position: relative; z-index: 5; display: flex; flex-direction: column; justify-content: center; gap: 6px; margin-top: 2px; margin-bottom: 4px;">
+            <div style="position: relative; z-index: 5; display: flex; flex-direction: column; justify-content: center; gap: 6px; margin-top: 2px; margin-bottom: 4px; transform: translateY(-24px);">
               <!-- Row 1 (Top Center): Rank ១ -->
-              <div style="display: flex; justify-content: center; width: 100%; transform: translateY(-24px);">
+              <div style="display: flex; justify-content: center; width: 100%;">
                 ${renderStudentHonorCard(top5[0], top5[0]?.rank || 1, 0)}
               </div>
 
