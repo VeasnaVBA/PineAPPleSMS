@@ -4827,7 +4827,8 @@ export const ScoresPage = {
 
         let dragStart = null;
         card.addEventListener('pointerdown', (event) => {
-          if (event.button !== 0 || event.target.closest('[contenteditable="true"]')) return;
+          if (event.button !== 0) return;
+          event.stopPropagation();
           dragStart = { pointerX: event.clientX, pointerY: event.clientY, x: startX, y: startY };
           card.style.cursor = 'grabbing';
           card.setPointerCapture(event.pointerId);
@@ -4835,13 +4836,15 @@ export const ScoresPage = {
         });
         card.addEventListener('pointermove', (event) => {
           if (!dragStart) return;
+          event.stopPropagation();
           const x = dragStart.x + event.clientX - dragStart.pointerX;
           const y = dragStart.y + event.clientY - dragStart.pointerY;
           card.style.transform = `translate(${x}px, ${y}px)`;
           honorBoxPreferences.positions[slot] = { x: Math.round(x), y: Math.round(y) };
         });
-        const finishDrag = () => {
+        const finishDrag = (event) => {
           if (!dragStart) return;
+          event.stopPropagation();
           dragStart = null;
           card.style.cursor = 'grab';
           saveHonorBoxPreferences();
