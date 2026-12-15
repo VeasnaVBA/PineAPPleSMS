@@ -5663,7 +5663,7 @@ export const ScoresPage = {
             </div>
 
             <!-- 2. TOP 5 STUDENTS PYRAMID / DIAMOND LAYOUT -->
-            <div style="position: relative; z-index: 5; display: flex; flex-direction: column; justify-content: center; gap: 6px; margin-top: 2px; margin-bottom: 4px; transform: translateY(-24px);">
+            <div style="position: relative; z-index: 5; display: flex; flex-direction: column; justify-content: center; gap: 6px; margin-top: 2px; margin-bottom: 4px; transform: translateY(-29px);">
               <!-- Row 1 (Top Center): Rank ១ -->
               <div style="display: flex; justify-content: center; width: 100%;">
                 ${renderStudentHonorCard(top5[0], top5[0]?.rank || 1, 0)}
@@ -5683,7 +5683,7 @@ export const ScoresPage = {
             </div>
 
             <!-- 3. FOOTER DATES & SIGNATURES -->
-            <div style="position: relative; z-index: 5; width: 100%; margin-top: 2px; transform: translateY(-84px);">
+            <div style="position: relative; z-index: 5; width: 100%; margin-top: 2px; transform: translateY(-89px);">
               <!-- Lunar & Solar Date Block (Right Half) -->
               <div class="text-center" style="width: 60%; margin-left: auto; margin-bottom: 4px;">
                 <p id="honor-roll-lunar-date"
