@@ -5186,6 +5186,12 @@ export const ScoresPage = {
                 </span>
                 ${getIcon('chevronDown', 'w-3.5 h-3.5 text-muted-foreground flex-shrink-0 transition-transform duration-150 rv-result-date-chevron')}
               </button>
+              <button type="button"
+                      id="rv-result-btn-lunar-date-trigger"
+                      class="ml-1 inline-flex h-8 items-center gap-1.5 px-2.5 rounded-md border border-primary/30 bg-primary/5 hover:bg-primary/10 text-xs font-semibold text-primary transition-colors cursor-pointer box-border"
+                      title="${isKm ? 'ជ្រើសរើសកាលបរិច្ឆេទចន្ទគតិសម្រាប់ហត្ថលេខា' : 'Pick a Khmer lunar date for the signature'}">
+                ${getIcon('moon', 'w-3.5 h-3.5')}<span>${isKm ? 'ចន្ទគតិ' : 'Lunar date'}</span>
+              </button>
 
               <div id="rv-result-popover-date-menu"
                    class="hidden absolute right-0 top-[calc(100%+4px)] z-[80] w-80 p-3 bg-card text-card-foreground border border-border rounded-xl shadow-xl space-y-3 font-khmer select-none animate-slide-down box-border">
@@ -5404,6 +5410,7 @@ export const ScoresPage = {
 
         // Date Picker Popover
         const dateBtn = controlsContainer.querySelector('#rv-result-btn-date-trigger');
+        const lunarDateBtn = controlsContainer.querySelector('#rv-result-btn-lunar-date-trigger');
         const dateMenu = controlsContainer.querySelector('#rv-result-popover-date-menu');
         const dateChevron = controlsContainer.querySelector('.rv-result-date-chevron');
         const dateInput = controlsContainer.querySelector('#rv-result-input-report-date');
@@ -5461,6 +5468,13 @@ export const ScoresPage = {
             dateMenu?.classList.add('hidden');
             dateChevron?.classList.remove('rotate-180');
           }
+        });
+
+        lunarDateBtn?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          dateMenu?.classList.remove('hidden');
+          dateChevron?.classList.add('rotate-180');
+          lunarDayInput?.focus();
         });
 
         dateInput?.addEventListener('change', (e) => {
