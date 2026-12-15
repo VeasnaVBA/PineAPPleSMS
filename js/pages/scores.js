@@ -32,7 +32,7 @@ import { toast } from '../components/toast.js';
 import { i18n, t } from '../i18n/i18n.js';
 import { getIcon } from '../components/icons.js';
 import { syncStateManager } from '../services/syncStateManager.js';
-import { formatKhmerLunarDate } from '../utils/khmerLunar.js';
+import { constants as khmerCalendarConstants, formatKhmerLunarDate, getKhmerDateDetails, toDate as khmerLunarToDate } from '../utils/khmerLunar.js';
 import { formatDisplayDate, toKhmerNumerals, formatKhmerSolarDate } from '../utils/dateUtils.js';
 
 // Category Definitions matching Cambodian Primary / Secondary Score Sheets
@@ -4591,6 +4591,7 @@ export const ScoresPage = {
     let selectedYear = this.state.activeYear || (typeof academicYears[0] === 'string' ? academicYears[0] : (academicYears[0]?.name || '2025–2026'));
     let selectedPeriod = this.state.selectedPeriod || 'November';
     let selectedReportDate = new Date();
+    const initialLunarDate = getKhmerDateDetails(selectedReportDate)?.khmer || { day: 1, moonPhase: 0, monthIndex: 0, beYear: selectedReportDate.getFullYear() + 544 };
     let showHonorPhotos = false;
     let currentClassName = '';
     let currentClassTeacherName = '';
@@ -5208,6 +5209,28 @@ export const ScoresPage = {
                          class="w-full h-8 px-2.5 rounded-md border border-input bg-background text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary box-border cursor-pointer" />
                 </div>
 
+                <div class="space-y-1.5 pt-1 border-t border-border/50">
+                  <label class="text-[11px] text-primary font-semibold flex items-center gap-1.5">${getIcon('moon', 'w-3.5 h-3.5')}<span>${isKm ? 'ជ្រើសរើសកាលបរិច្ឆេទចន្ទគតិ' : 'Pick Khmer lunar date'}</span></label>
+                  <div class="grid grid-cols-4 gap-1.5">
+                    <select id="rv-result-lunar-day" aria-label="Lunar day" class="h-8 min-w-0 px-1 rounded-md border border-input bg-background text-xs text-foreground">
+                      ${Array.from({ length: 15 }, (_, i) => i + 1).map(day => `<option value="${day}" ${day === initialLunarDate.day ? 'selected' : ''}>${toKhmerNumerals(day)}</option>`).join('')}
+                    </select>
+                    <select id="rv-result-lunar-phase" aria-label="Moon phase" class="h-8 min-w-0 px-1 rounded-md border border-input bg-background text-xs text-foreground">
+                      ${khmerCalendarConstants.MoonPhaseNames.map((phase, index) => `<option value="${index}" ${index === initialLunarDate.moonPhase ? 'selected' : ''}>${phase}</option>`).join('')}
+                    </select>
+                    <select id="rv-result-lunar-month" aria-label="Lunar month" class="h-8 min-w-0 px-1 rounded-md border border-input bg-background text-xs text-foreground">
+                      ${khmerCalendarConstants.LunarMonthNames.map((month, index) => `<option value="${index}" ${index === initialLunarDate.monthIndex ? 'selected' : ''}>${month}</option>`).join('')}
+                    </select>
+                    <select id="rv-result-lunar-year" aria-label="Lunar year" class="h-8 min-w-0 px-1 rounded-md border border-input bg-background text-xs text-foreground">
+                      ${Array.from({ length: 11 }, (_, i) => initialLunarDate.beYear - 5 + i).map(year => `<option value="${year}" ${year === initialLunarDate.beYear ? 'selected' : ''}>${toKhmerNumerals(year)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <p id="rv-result-lunar-picker-preview" class="text-[11px] text-foreground font-medium leading-relaxed"></p>
+                  <button type="button" id="rv-result-btn-lunar-apply" class="w-full h-8 rounded-md border border-primary/40 bg-primary/10 hover:bg-primary/15 text-primary text-xs font-semibold flex items-center justify-center gap-1 shadow-xs transition-colors cursor-pointer">
+                    ${getIcon('check', 'w-3.5 h-3.5')}<span>${isKm ? 'ប្រើកាលបរិច្ឆេទចន្ទគតិនេះ' : 'Use this lunar date'}</span>
+                  </button>
+                </div>
+
                 <div class="space-y-2 pt-1">
                   <div class="p-2.5 rounded-lg border border-primary/20 bg-primary/5 space-y-1">
                     <div class="flex items-center justify-between text-[11px] text-primary font-semibold">
@@ -5387,8 +5410,23 @@ export const ScoresPage = {
         const dateText = controlsContainer.querySelector('#rv-result-date-trigger-text');
         const previewLunar = controlsContainer.querySelector('#rv-result-preview-lunar-text');
         const previewSolar = controlsContainer.querySelector('#rv-result-preview-solar-text');
+        const lunarDayInput = controlsContainer.querySelector('#rv-result-lunar-day');
+        const lunarPhaseInput = controlsContainer.querySelector('#rv-result-lunar-phase');
+        const lunarMonthInput = controlsContainer.querySelector('#rv-result-lunar-month');
+        const lunarYearInput = controlsContainer.querySelector('#rv-result-lunar-year');
+        const lunarPickerPreview = controlsContainer.querySelector('#rv-result-lunar-picker-preview');
+        const lunarApplyBtn = controlsContainer.querySelector('#rv-result-btn-lunar-apply');
         const todayBtn = controlsContainer.querySelector('#rv-result-btn-date-today');
         const applyBtn = controlsContainer.querySelector('#rv-result-btn-date-apply');
+
+        const updateLunarPickerPreview = () => {
+          if (!lunarPickerPreview || !lunarDayInput || !lunarPhaseInput || !lunarMonthInput || !lunarYearInput) return;
+          const day = Number(lunarDayInput.value);
+          const phaseName = khmerCalendarConstants.MoonPhaseNames[Number(lunarPhaseInput.value)] || '';
+          const monthName = khmerCalendarConstants.LunarMonthNames[Number(lunarMonthInput.value)] || '';
+          const year = Number(lunarYearInput.value);
+          lunarPickerPreview.textContent = `${isKm ? 'ថ្ងៃទី' : 'Day '}${toKhmerNumerals(day)}${phaseName} ${isKm ? 'ខែ' : ''}${monthName} ${isKm ? 'ព.ស.' : 'BE'} ${toKhmerNumerals(year)}`;
+        };
 
         const updateDateDisplay = (d) => {
           if (!d) return;
@@ -5396,7 +5434,22 @@ export const ScoresPage = {
           if (previewLunar) previewLunar.textContent = formatKhmerLunarDate(d);
           if (previewSolar) previewSolar.textContent = `${schoolProvince || 'ភ្នំពេញ'} ${formatKhmerSolarDate(d)}`;
           if (dateInput) dateInput.value = d.toISOString().split('T')[0];
+          const lunar = getKhmerDateDetails(d)?.khmer;
+          if (lunar) {
+            if (lunarDayInput) lunarDayInput.value = String(lunar.day);
+            if (lunarPhaseInput) lunarPhaseInput.value = String(lunar.moonPhase);
+            if (lunarMonthInput) lunarMonthInput.value = String(lunar.monthIndex);
+            if (lunarYearInput) {
+              lunarYearInput.innerHTML = Array.from({ length: 11 }, (_, i) => lunar.beYear - 5 + i)
+                .map(year => `<option value="${year}" ${year === lunar.beYear ? 'selected' : ''}>${toKhmerNumerals(year)}</option>`).join('');
+            }
+            updateLunarPickerPreview();
+          }
         };
+
+        [lunarDayInput, lunarPhaseInput, lunarMonthInput, lunarYearInput].forEach(input => {
+          input?.addEventListener('change', updateLunarPickerPreview);
+        });
 
         dateBtn?.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -5423,7 +5476,7 @@ export const ScoresPage = {
           updateDateDisplay(selectedReportDate);
         });
 
-        applyBtn?.addEventListener('click', async () => {
+        const applySelectedDateToReport = () => {
           dateMenu?.classList.add('hidden');
           dateChevron?.classList.remove('rotate-180');
           const docLunar = viewer?.overlay?.querySelector('#honor-roll-lunar-date');
@@ -5432,7 +5485,24 @@ export const ScoresPage = {
           if (docSolar) docSolar.textContent = `${schoolProvince || 'ភ្នំពេញ'} ${formatKhmerSolarDate(selectedReportDate)}`;
           viewer?.saveStateForUndo?.();
           toast.success(isKm ? 'បានកំណត់កាលបរិច្ឆេទដោយជោគជ័យ' : 'Date applied successfully');
+        };
+        applyBtn?.addEventListener('click', applySelectedDateToReport);
+        lunarApplyBtn?.addEventListener('click', () => {
+          try {
+            selectedReportDate = khmerLunarToDate(
+              Number(lunarDayInput?.value),
+              Number(lunarPhaseInput?.value),
+              Number(lunarMonthInput?.value),
+              Number(lunarYearInput?.value)
+            );
+            selectedReportDate.setHours(12, 0, 0, 0);
+            updateDateDisplay(selectedReportDate);
+            applySelectedDateToReport();
+          } catch (error) {
+            toast.error(isKm ? 'កាលបរិច្ឆេទចន្ទគតិនេះមិនត្រឹមត្រូវទេ' : (error?.message || 'Invalid Khmer lunar date'));
+          }
         });
+        updateLunarPickerPreview();
       },
       renderContent: async (contentContainer, viewer) => {
         const clsObj = classes.find(c => String(c.id).trim() === String(selectedClassId).trim()) || classes[0];
