@@ -19,7 +19,7 @@
  * - Instant Dynamic Calculations & Background Auto-Sync
  */
 
-import { ScoreService, EVALUATION_PERIODS, isStudentActive } from '../services/scoreService.js?v=3.2.05';
+import { ScoreService, EVALUATION_PERIODS, isStudentActive } from '../services/scoreService.js?v=3.2.06';
 import { ClassService } from '../services/classService.js?v=3.2.05';
 import { SubjectService } from '../services/subjectService.js';
 import { SettingsService } from '../services/settingsService.js';
@@ -151,9 +151,14 @@ export const ScoresPage = {
       this.container = container;
       this.state.selectedPeriod = '';
       this.state.rows = [];
-      this.state.classes = await ClassService.getAll();
-      this.state.activeYear = await SettingsService.getActiveAcademicYear();
-      this.state.coefficients = await ScoreService.getMonthlyCoefficients();
+      const [classes, activeYear, coefficients] = await Promise.all([
+        ClassService.getAll(),
+        SettingsService.getActiveAcademicYear(),
+        ScoreService.getMonthlyCoefficients()
+      ]);
+      this.state.classes = classes;
+      this.state.activeYear = activeYear;
+      this.state.coefficients = coefficients;
 
       if (authService.isTeacher()) {
         let teacherClassId = authService.getAssignedClassId();
@@ -490,35 +495,6 @@ export const ScoresPage = {
     } catch (_) {}
   },
 
-  async prefetchSemesterMonthlyAverages() {
-    this.state._monthAveragesCache = {}; // Always clear cache to guarantee fresh live scores from DB!
-    const clsId = this.state.selectedClassId;
-    const yr = this.state.activeYear;
-    if (!clsId) return;
-
-    for (let i = 0; i < 6; i++) {
-      const mId = this.state.semesterMonths[i];
-      if (mId) {
-        const map = await ScoreService.getStudentAveragesForMonth(clsId, yr, mId);
-        this.state._monthAveragesCache[mId] = map;
-      }
-    }
-  },
-
-  async prefetchSemesterExamAverages() {
-    const clsId = this.state.selectedClassId;
-    const yr = this.state.activeYear;
-    const period = this.state.selectedPeriod;
-    if (!clsId || !this.isSemesterPeriod(period)) return;
-
-    const examPeriod = ScoreService.getCorrespondingExamPeriod(period);
-    if (examPeriod) {
-      this.state._semesterExamAveragesCache = await ScoreService.getStudentAveragesForExam(clsId, yr, examPeriod);
-    } else {
-      this.state._semesterExamAveragesCache = new Map();
-    }
-  },
-
   populateSemesterMonthScores() {
     if (!this.isSemesterPeriod()) return;
     const cache = this.state._monthAveragesCache || {};
@@ -580,8 +556,6 @@ export const ScoresPage = {
 
     if (isSemester) {
       await this.loadSemesterMonths();
-      await this.prefetchSemesterMonthlyAverages();
-      await this.prefetchSemesterExamAverages();
     }
 
     const data = await ScoreService.getMasterScoreSheet({
@@ -594,6 +568,20 @@ export const ScoresPage = {
     this.state.subjects = data.subjects || [];
 
     if (isSemester) {
+      this.state._monthAveragesCache = {};
+      this.state._semesterExamAveragesCache = new Map();
+      this.state.rows.forEach((row) => {
+        this.state.semesterMonths.forEach((monthId, monthIndex) => {
+          if (!monthId) return;
+          const monthMap = this.state._monthAveragesCache[monthId] ||= new Map();
+          const monthScore = row.monthScores?.[monthIndex] ?? null;
+          monthMap.set(row.studentId, monthScore);
+          if (row.studentNumber) monthMap.set(row.studentNumber, monthScore);
+        });
+        const examScore = row.semesterExamAvg ?? null;
+        this.state._semesterExamAveragesCache.set(row.studentId, examScore);
+        if (row.studentNumber) this.state._semesterExamAveragesCache.set(row.studentNumber, examScore);
+      });
       this.populateSemesterMonthScores();
       this.triggerDebouncedAutoSave();
     } else if (isAnnual) {

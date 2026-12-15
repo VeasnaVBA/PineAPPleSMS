@@ -379,7 +379,13 @@ export const ScoreService = {
       }
     }
 
-    const students = await ClassService.getEnrolledStudents(classId);
+    const [students, classRecord, subjects, allScores, periodCoeff] = await Promise.all([
+      ClassService.getEnrolledStudents(classId),
+      db.get('classes', classId).catch(() => null),
+      SubjectService.getAll(),
+      db.getAll('scores'),
+      this.getCoefficientForPeriod(period)
+    ]);
     const activeStudents = (students || [])
       .map(normalizeStudentRecord)
       .filter(isStudentActive);
@@ -403,11 +409,10 @@ export const ScoreService = {
 
     let className = '7A';
     try {
-      const cls = (await db.get('classes', classId)) || (await ClassService.getById(classId));
+      const cls = classRecord || (await ClassService.getById(classId));
       if (cls && (cls.name || cls.grade)) className = cls.name || cls.grade;
     } catch (_) {}
 
-    const subjects = await SubjectService.getAll();
     const subjectsWithMeta = subjects.map(sub => {
       const fullScore = SubjectService.getSubjectFullScore(sub, className);
       return {
@@ -416,7 +421,6 @@ export const ScoreService = {
       };
     });
 
-    const allScores = await db.getAll('scores');
     const normYear = (y) => String(y || '').replace(/[\u2010\u2011\u2012\u2013\u2014\u2015-]/g, '-').trim();
     const targetYear = normYear(academicYear);
     const matchesPeriod = (m, at, p) => {
@@ -447,8 +451,6 @@ export const ScoreService = {
       scoreMap.set(`${s.studentId}_${s.subjectId}`, s);
     });
 
-    const periodCoeff = await this.getCoefficientForPeriod(period);
-
     // If Semester 1 or Semester 2, pre-fetch live monthly averages for the chosen months and semester exam average
     const semesterMonthMaps = [];
     let chosenMonths = null;
@@ -469,28 +471,26 @@ export const ScoreService = {
         }
       }
 
-      for (let mIdx = 0; mIdx < 6; mIdx++) {
-        const mId = chosenMonths[mIdx];
-        if (mId) {
-          const avgMap = await this.getStudentAveragesForMonth(classId, academicYear, mId);
-          semesterMonthMaps[mIdx] = avgMap;
-        } else {
-          semesterMonthMaps[mIdx] = null;
-        }
-      }
-
       const examPeriod = this.getCorrespondingExamPeriod(period);
-      if (examPeriod) {
-        examAvgMap = await this.getStudentAveragesForExam(classId, academicYear, examPeriod);
-      }
+      const selectedMonths = chosenMonths.map((monthId) => monthId
+        ? this.getStudentAveragesForMonth(classId, academicYear, monthId)
+        : Promise.resolve(null));
+      const [monthMaps, loadedExamAverage] = await Promise.all([
+        Promise.all(selectedMonths),
+        examPeriod ? this.getStudentAveragesForExam(classId, academicYear, examPeriod) : Promise.resolve(null)
+      ]);
+      semesterMonthMaps.push(...monthMaps);
+      examAvgMap = loadedExamAverage;
     }
 
     // If Annual, pre-fetch live averages for Semester 1 and Semester 2
     let sem1Map = null;
     let sem2Map = null;
     if (this.isAnnualPeriod(period)) {
-      sem1Map = await this.getStudentAveragesForSemester(classId, academicYear, 'Semester 1');
-      sem2Map = await this.getStudentAveragesForSemester(classId, academicYear, 'Semester 2');
+      [sem1Map, sem2Map] = await Promise.all([
+        this.getStudentAveragesForSemester(classId, academicYear, 'Semester 1'),
+        this.getStudentAveragesForSemester(classId, academicYear, 'Semester 2')
+      ]);
     }
 
     const rows = activeStudents.map(stu => {
