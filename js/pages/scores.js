@@ -4618,19 +4618,21 @@ export const ScoresPage = {
       elegant: { label: '9 · Elegant corner', border: '5px double', radius: '12px', shadow: 'inset 0 0 0 2px #ffffff', background: '#fffdfd', ornament: true },
       modern: { label: '10 · Modern gradient', border: '3px solid', radius: '14px', shadow: '0 3px 10px #0f172a22', background: 'linear-gradient(135deg, #ffffff, #f1f5f9)', ornament: false }
     };
-    let honorBoxPreferences = { style: 'floral', color: '#16803c', positions: {} };
+    let honorBoxPreferences = { style: 'floral', color: '#16803c', positions: {}, sizes: {} };
     try {
       const savedBoxPreferences = JSON.parse(localStorage.getItem(honorBoxStorageKey) || 'null');
       if (savedBoxPreferences && typeof savedBoxPreferences === 'object') {
         honorBoxPreferences = {
           style: honorBoxStyles[savedBoxPreferences.style] ? savedBoxPreferences.style : 'floral',
           color: /^#[0-9a-f]{6}$/i.test(savedBoxPreferences.color || '') ? savedBoxPreferences.color : '#16803c',
-          positions: savedBoxPreferences.positions && typeof savedBoxPreferences.positions === 'object' ? savedBoxPreferences.positions : {}
+          positions: savedBoxPreferences.positions && typeof savedBoxPreferences.positions === 'object' ? savedBoxPreferences.positions : {},
+          sizes: savedBoxPreferences.sizes && typeof savedBoxPreferences.sizes === 'object' ? savedBoxPreferences.sizes : {}
         };
       }
     } catch (_) {}
     let honorBoxMoveEnabled = false;
-    let honorBoxSelectedSlot = null;
+    const honorBoxSelectedSlots = new Set();
+    let honorBoxSelectionAnchor = null;
 
     const saveHonorBoxPreferences = () => {
       try { localStorage.setItem(honorBoxStorageKey, JSON.stringify(honorBoxPreferences)); } catch (_) {}
@@ -4810,8 +4812,10 @@ export const ScoresPage = {
         card.style.setProperty('border-color', honorBoxPreferences.color, 'important');
         card.style.cursor = honorBoxMoveEnabled ? 'move' : '';
         card.style.touchAction = '';
-        card.style.outline = honorBoxMoveEnabled && card.dataset.slotIndex === honorBoxSelectedSlot ? '2px solid #2563eb' : '';
-        card.style.outlineOffset = honorBoxMoveEnabled && card.dataset.slotIndex === honorBoxSelectedSlot ? '4px' : '';
+        const slot = card.dataset.slotIndex;
+        const selected = honorBoxSelectedSlots.has(slot);
+        card.style.outline = selected ? '2px solid #2563eb' : '';
+        card.style.outlineOffset = selected ? '4px' : '';
         const ornament = card.querySelector('svg[aria-hidden="true"]');
         if (ornament) {
           ornament.style.display = style.ornament ? 'block' : 'none';
@@ -4821,11 +4825,16 @@ export const ScoresPage = {
           });
         }
 
-        const slot = card.dataset.slotIndex;
         const savedPosition = honorBoxPreferences.positions[slot] || { x: 0, y: 0 };
         const startX = Number(savedPosition.x) || 0;
         const startY = Number(savedPosition.y) || 0;
         card.style.transform = `translate(${startX}px, ${startY}px)`;
+        const savedSize = honorBoxPreferences.sizes[slot] || {};
+        if (Number(savedSize.width) > 0) card.style.width = `${Number(savedSize.width)}px`;
+        if (Number(savedSize.height) > 0) {
+          card.style.height = `${Number(savedSize.height)}px`;
+          card.style.minHeight = `${Number(savedSize.height)}px`;
+        }
         let moveHandle = card.querySelector('[data-honor-box-handle]');
         if (honorBoxMoveEnabled && !moveHandle) {
           moveHandle = document.createElement('span');
@@ -4842,7 +4851,7 @@ export const ScoresPage = {
           });
           card.appendChild(moveHandle);
         }
-        if (moveHandle) moveHandle.style.display = honorBoxMoveEnabled ? 'grid' : 'none';
+        if (moveHandle) moveHandle.style.display = honorBoxMoveEnabled && selected ? 'grid' : 'none';
       });
     };
 
@@ -4850,6 +4859,7 @@ export const ScoresPage = {
       const scaler = viewer?.scalerElement;
       if (!scaler || scaler.dataset.honorBoxEditorBound === 'true') return;
       scaler.dataset.honorBoxEditorBound = 'true';
+      scaler.tabIndex = 0;
 
       scaler.addEventListener('mousedown', (event) => {
         if (!honorBoxMoveEnabled || event.button !== 0) return;
@@ -4858,33 +4868,87 @@ export const ScoresPage = {
         event.preventDefault();
         event.stopPropagation();
 
-        honorBoxSelectedSlot = card.dataset.slotIndex;
-        scaler.querySelectorAll('.honor-roll-student-card').forEach((box) => {
-          box.style.outline = box === card ? '2px solid #2563eb' : '';
-          box.style.outlineOffset = box === card ? '4px' : '';
-        });
-        const savedPosition = honorBoxPreferences.positions[honorBoxSelectedSlot] || { x: 0, y: 0 };
-        const startX = Number(savedPosition.x) || 0;
-        const startY = Number(savedPosition.y) || 0;
+        const slot = card.dataset.slotIndex;
+        const multiSelect = event.ctrlKey || event.metaKey;
+        if (event.shiftKey && honorBoxSelectionAnchor !== null) {
+          const from = Number(honorBoxSelectionAnchor);
+          const to = Number(slot);
+          for (let index = Math.min(from, to); index <= Math.max(from, to); index += 1) {
+            honorBoxSelectedSlots.add(String(index));
+          }
+        } else if (multiSelect) {
+          if (honorBoxSelectedSlots.has(slot)) honorBoxSelectedSlots.delete(slot);
+          else honorBoxSelectedSlots.add(slot);
+          honorBoxSelectionAnchor = slot;
+        } else if (!honorBoxSelectedSlots.has(slot) || honorBoxSelectedSlots.size <= 1) {
+          honorBoxSelectedSlots.clear();
+          honorBoxSelectedSlots.add(slot);
+          honorBoxSelectionAnchor = slot;
+        }
+
+        const syncSelection = () => {
+          scaler.querySelectorAll('.honor-roll-student-card').forEach((box) => {
+            const selected = honorBoxSelectedSlots.has(box.dataset.slotIndex);
+            box.style.outline = selected ? '2px solid #2563eb' : '';
+            box.style.outlineOffset = selected ? '4px' : '';
+            const handle = box.querySelector('[data-honor-box-handle]');
+            if (handle) handle.style.display = honorBoxMoveEnabled && selected ? 'grid' : 'none';
+          });
+        };
+        syncSelection();
+        scaler.focus({ preventScroll: true });
+        if (multiSelect || event.shiftKey || !honorBoxSelectedSlots.has(slot)) return;
+
+        const movingCards = Array.from(scaler.querySelectorAll('.honor-roll-student-card'))
+          .filter((box) => honorBoxSelectedSlots.has(box.dataset.slotIndex));
+        const startPositions = new Map(movingCards.map((box) => {
+          const saved = honorBoxPreferences.positions[box.dataset.slotIndex] || { x: 0, y: 0 };
+          return [box.dataset.slotIndex, { x: Number(saved.x) || 0, y: Number(saved.y) || 0 }];
+        }));
         const startMouseX = event.clientX;
         const startMouseY = event.clientY;
         const zoom = Math.max(0.1, Number(viewer.settings?.zoom) / 100 || 1);
-        card.style.cursor = 'grabbing';
+        movingCards.forEach((box) => { box.style.cursor = 'grabbing'; });
 
         const onMouseMove = (moveEvent) => {
-          const x = startX + (moveEvent.clientX - startMouseX) / zoom;
-          const y = startY + (moveEvent.clientY - startMouseY) / zoom;
-          card.style.transform = `translate(${x}px, ${y}px)`;
-          honorBoxPreferences.positions[honorBoxSelectedSlot] = { x: Math.round(x), y: Math.round(y) };
+          const deltaX = (moveEvent.clientX - startMouseX) / zoom;
+          const deltaY = (moveEvent.clientY - startMouseY) / zoom;
+          movingCards.forEach((box) => {
+            const original = startPositions.get(box.dataset.slotIndex);
+            const x = original.x + deltaX;
+            const y = original.y + deltaY;
+            box.style.transform = `translate(${x}px, ${y}px)`;
+            honorBoxPreferences.positions[box.dataset.slotIndex] = { x: Math.round(x), y: Math.round(y) };
+          });
         };
         const onMouseUp = () => {
-          card.style.cursor = 'move';
+          movingCards.forEach((box) => { box.style.cursor = 'move'; });
           window.removeEventListener('mousemove', onMouseMove);
           window.removeEventListener('mouseup', onMouseUp);
           saveHonorBoxPreferences();
         };
         window.addEventListener('mousemove', onMouseMove);
         window.addEventListener('mouseup', onMouseUp, { once: true });
+      });
+
+      scaler.addEventListener('keydown', (event) => {
+        if (!honorBoxMoveEnabled || honorBoxSelectedSlots.size === 0) return;
+        const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+        const direction = directions[event.key];
+        if (!direction) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const step = event.shiftKey ? 10 : 1;
+        const dx = direction[0] * step;
+        const dy = direction[1] * step;
+        honorBoxSelectedSlots.forEach((slot) => {
+          const position = honorBoxPreferences.positions[slot] || { x: 0, y: 0 };
+          const next = { x: (Number(position.x) || 0) + dx, y: (Number(position.y) || 0) + dy };
+          honorBoxPreferences.positions[slot] = next;
+          const box = scaler.querySelector(`.honor-roll-student-card[data-slot-index="${slot}"]`);
+          if (box) box.style.transform = `translate(${next.x}px, ${next.y}px)`;
+        });
+        saveHonorBoxPreferences();
       });
     };
 
@@ -5022,6 +5086,13 @@ export const ScoresPage = {
             </label>
             <button id="rv-honor-box-move" type="button" aria-pressed="${honorBoxMoveEnabled}" class="h-8 px-2 rounded-md border border-input ${honorBoxMoveEnabled ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground'} hover:bg-muted text-xs font-semibold whitespace-nowrap">${honorBoxMoveEnabled ? (isKm ? 'បិទការផ្លាស់ទី' : 'Done moving') : (isKm ? 'ផ្លាស់ទីប្រអប់' : 'Move boxes')}</button>
             <button id="rv-honor-box-reset" type="button" class="h-8 px-2 rounded-md border border-input bg-card hover:bg-muted text-xs font-medium text-foreground whitespace-nowrap">${isKm ? 'កំណត់ឡើងវិញ' : 'Reset'}</button>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs font-khmer print:hidden" style="padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc;">
+            <span class="text-muted-foreground whitespace-nowrap">${isKm ? 'ទំហំ:' : 'Size:'}</span>
+            <label class="flex items-center gap-1 text-muted-foreground">W<input id="rv-honor-box-width" type="number" min="60" max="640" step="1" placeholder="290" aria-label="Selected box width in pixels" class="h-8 w-14 px-1 rounded-md border border-input bg-card text-xs text-foreground" /></label>
+            <label class="flex items-center gap-1 text-muted-foreground">H<input id="rv-honor-box-height" type="number" min="40" max="400" step="1" placeholder="112" aria-label="Selected box height in pixels" class="h-8 w-14 px-1 rounded-md border border-input bg-card text-xs text-foreground" /></label>
+            <button id="rv-honor-box-apply-size" type="button" class="h-8 px-2 rounded-md border border-input bg-card hover:bg-muted text-xs font-medium text-foreground whitespace-nowrap">${isKm ? 'អនុវត្ត' : 'Apply size'}</button>
+            <span class="text-[10px] text-muted-foreground whitespace-nowrap" title="Ctrl/Cmd-click boxes to select several; arrow keys move them; Shift+arrow moves 10 pixels.">${isKm ? 'Ctrl/Cmd+ចុច ដើម្បីជ្រើសច្រើន · ព្រួញដើម្បីផ្លាស់ទី' : 'Ctrl/Cmd-click to multi-select · arrows move · Shift = 10px'}</span>
           </div>
 
           <!-- School Filter -->
@@ -5164,6 +5235,34 @@ export const ScoresPage = {
         });
         controlsContainer.querySelector('#rv-honor-box-reset')?.addEventListener('click', async () => {
           honorBoxPreferences.positions = {};
+          honorBoxPreferences.sizes = {};
+          saveHonorBoxPreferences();
+          if (viewer) await viewer.refreshContent(false);
+        });
+        controlsContainer.querySelector('#rv-honor-box-apply-size')?.addEventListener('click', async () => {
+          if (honorBoxSelectedSlots.size === 0) {
+            toast.error(isKm ? 'ជ្រើសរើសប្រអប់មួយ ឬច្រើនជាមុនសិន' : 'Select one or more boxes first');
+            return;
+          }
+          const widthRaw = controlsContainer.querySelector('#rv-honor-box-width')?.value;
+          const heightRaw = controlsContainer.querySelector('#rv-honor-box-height')?.value;
+          const width = widthRaw === '' || widthRaw == null ? null : Number(widthRaw);
+          const height = heightRaw === '' || heightRaw == null ? null : Number(heightRaw);
+          if (width === null && height === null) {
+            toast.error(isKm ? 'បញ្ចូលទទឹង ឬកម្ពស់' : 'Enter a width or height');
+            return;
+          }
+          if ((width !== null && (!Number.isFinite(width) || width < 60 || width > 640)) ||
+              (height !== null && (!Number.isFinite(height) || height < 40 || height > 400))) {
+            toast.error(isKm ? 'ទទឹងត្រូវជា 60–640 និងកម្ពស់ 40–400 ភីកសែល' : 'Width must be 60–640 and height 40–400 pixels');
+            return;
+          }
+          honorBoxSelectedSlots.forEach((slot) => {
+            const size = honorBoxPreferences.sizes[slot] || {};
+            if (width !== null) size.width = width;
+            if (height !== null) size.height = height;
+            honorBoxPreferences.sizes[slot] = size;
+          });
           saveHonorBoxPreferences();
           if (viewer) await viewer.refreshContent(false);
         });
