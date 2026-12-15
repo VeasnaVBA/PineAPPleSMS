@@ -5023,18 +5023,18 @@ export const ScoresPage = {
       defaultFontFamily: 'Khmer OS Siemreap',
       defaultFontSize: 10,
       renderHeaderControls: (controlsContainer, viewer) => {
-        controlsContainer.className = 'flex items-center gap-2 px-1 py-1';
+        controlsContainer.className = 'flex items-center gap-2 px-1 py-1 flex-wrap';
         controlsContainer.innerHTML = `
-          <div class="flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-khmer shadow-xs">
+          <div class="flex flex-wrap items-center gap-2 px-1 py-1.5 text-xs font-khmer">
             <label for="rv-honor-box-style" class="font-medium text-muted-foreground whitespace-nowrap">${isKm ? 'រចនាប្រអប់:' : 'Box style:'}</label>
             <select id="rv-honor-box-style" aria-label="Honor roll box style" class="h-8 min-w-[170px] px-2 rounded-md border border-input bg-card text-xs font-medium text-foreground cursor-pointer">
               ${Object.entries(honorBoxStyles).map(([key, style]) => `<option value="${key}" ${key === honorBoxPreferences.style ? 'selected' : ''}>${style.label}</option>`).join('')}
             </select>
             <label for="rv-honor-box-color" class="text-muted-foreground whitespace-nowrap">${isKm ? 'ពណ៌:' : 'Color:'}</label>
             <input id="rv-honor-box-color" type="color" value="${honorBoxPreferences.color}" aria-label="Box frame color" title="Choose box frame color" class="h-8 w-10 p-1 rounded-md border border-input bg-card cursor-pointer" />
-            <label for="rv-honor-box-width" class="text-muted-foreground whitespace-nowrap">W</label>
+            <label for="rv-honor-box-width" class="text-muted-foreground whitespace-nowrap">${isKm ? 'បណ្តោយប្រអប់' : 'Box width'}</label>
             <input id="rv-honor-box-width" type="number" min="180" max="320" step="1" value="${honorBoxPreferences.dimensions.width}" aria-label="Box width in pixels" class="h-8 w-16 px-1 rounded-md border border-input bg-card text-xs text-foreground" />
-            <label for="rv-honor-box-height" class="text-muted-foreground whitespace-nowrap">H</label>
+            <label for="rv-honor-box-height" class="text-muted-foreground whitespace-nowrap">${isKm ? 'កំពស់ប្រអប់' : 'Box height'}</label>
             <input id="rv-honor-box-height" type="number" min="60" max="400" step="1" value="${honorBoxPreferences.dimensions.height}" aria-label="Box height in pixels" class="h-8 w-16 px-1 rounded-md border border-input bg-card text-xs text-foreground" />
             <div class="ml-1 flex items-center gap-1.5 border-l border-border pl-2">
               <input id="rv-honor-signature-province" type="text" aria-label="Province shown before the signature date" placeholder="${isKm ? 'ខេត្ត' : 'Province'}" value="${escapeHtml(schoolProvince || '')}" class="h-8 w-32 px-2 rounded-md border border-input bg-card text-xs text-foreground" />
