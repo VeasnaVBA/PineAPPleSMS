@@ -21,7 +21,7 @@ const routes = {
   subjects: () => import('./pages/subjects.js?v=3.0.99').then((module) => module.SubjectsPage),
   students: () => import('./pages/students.js?v=3.2.09').then((module) => module.StudentsPage),
   attendance: () => import('./pages/attendance.js?v=3.1.17').then((module) => module.AttendancePage),
-  scores: () => import('./pages/scores.js?v=3.2.14').then((module) => module.ScoresPage),
+  scores: () => import('./pages/scores.js?v=3.2.15').then((module) => module.ScoresPage),
   reports: () => import('./pages/reports.js?v=3.1.15').then((module) => module.ReportsPage),
   settings: () => import('./pages/settings.js?v=3.1.00').then((module) => module.SettingsPage),
   users: () => import('./pages/users.js?v=3.0.99').then((module) => module.UsersPage),

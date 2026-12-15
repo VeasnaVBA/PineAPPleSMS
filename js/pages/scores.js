@@ -5089,10 +5089,9 @@ export const ScoresPage = {
           </div>
           <div class="flex items-center gap-1.5 text-xs font-khmer print:hidden" style="padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc;">
             <span class="text-muted-foreground whitespace-nowrap">${isKm ? 'ទំហំ:' : 'Size:'}</span>
-            <label class="flex items-center gap-1 text-muted-foreground">W<input id="rv-honor-box-width" type="number" min="60" max="640" step="1" placeholder="290" aria-label="Selected box width in pixels" class="h-8 w-14 px-1 rounded-md border border-input bg-card text-xs text-foreground" /></label>
-            <label class="flex items-center gap-1 text-muted-foreground">H<input id="rv-honor-box-height" type="number" min="40" max="400" step="1" placeholder="112" aria-label="Selected box height in pixels" class="h-8 w-14 px-1 rounded-md border border-input bg-card text-xs text-foreground" /></label>
-            <button id="rv-honor-box-apply-size" type="button" class="h-8 px-2 rounded-md border border-input bg-card hover:bg-muted text-xs font-medium text-foreground whitespace-nowrap">${isKm ? 'អនុវត្ត' : 'Apply size'}</button>
-            <span class="text-[10px] text-muted-foreground whitespace-nowrap" title="Ctrl/Cmd-click boxes to select several; arrow keys move them; Shift+arrow moves 10 pixels.">${isKm ? 'Ctrl/Cmd+ចុច ដើម្បីជ្រើសច្រើន · ព្រួញដើម្បីផ្លាស់ទី' : 'Ctrl/Cmd-click to multi-select · arrows move · Shift = 10px'}</span>
+            <label class="flex items-center gap-1 text-muted-foreground">W<input id="rv-honor-box-width" type="number" min="60" max="640" step="1" placeholder="290" aria-label="Selected box width in pixels" title="Type to resize selected boxes immediately" class="h-8 w-14 px-1 rounded-md border border-input bg-card text-xs text-foreground" /></label>
+            <label class="flex items-center gap-1 text-muted-foreground">H<input id="rv-honor-box-height" type="number" min="40" max="400" step="1" placeholder="112" aria-label="Selected box height in pixels" title="Type to resize selected boxes immediately" class="h-8 w-14 px-1 rounded-md border border-input bg-card text-xs text-foreground" /></label>
+            <span class="text-[10px] text-muted-foreground whitespace-nowrap" title="Ctrl/Cmd-click boxes to select several; arrow keys move them; Shift+arrow moves 10 pixels.">${isKm ? 'Ctrl/Cmd+ចុច ដើម្បីជ្រើសច្រើន · ព្រួញដើម្បីផ្លាស់ទី' : 'Live size · Ctrl/Cmd-click to multi-select · arrows move · Shift = 10px'}</span>
           </div>
 
           <!-- School Filter -->
@@ -5239,33 +5238,28 @@ export const ScoresPage = {
           saveHonorBoxPreferences();
           if (viewer) await viewer.refreshContent(false);
         });
-        controlsContainer.querySelector('#rv-honor-box-apply-size')?.addEventListener('click', async () => {
-          if (honorBoxSelectedSlots.size === 0) {
-            toast.error(isKm ? 'ជ្រើសរើសប្រអប់មួយ ឬច្រើនជាមុនសិន' : 'Select one or more boxes first');
-            return;
-          }
-          const widthRaw = controlsContainer.querySelector('#rv-honor-box-width')?.value;
-          const heightRaw = controlsContainer.querySelector('#rv-honor-box-height')?.value;
-          const width = widthRaw === '' || widthRaw == null ? null : Number(widthRaw);
-          const height = heightRaw === '' || heightRaw == null ? null : Number(heightRaw);
-          if (width === null && height === null) {
-            toast.error(isKm ? 'បញ្ចូលទទឹង ឬកម្ពស់' : 'Enter a width or height');
-            return;
-          }
-          if ((width !== null && (!Number.isFinite(width) || width < 60 || width > 640)) ||
-              (height !== null && (!Number.isFinite(height) || height < 40 || height > 400))) {
-            toast.error(isKm ? 'ទទឹងត្រូវជា 60–640 និងកម្ពស់ 40–400 ភីកសែល' : 'Width must be 60–640 and height 40–400 pixels');
-            return;
-          }
-          honorBoxSelectedSlots.forEach((slot) => {
-            const size = honorBoxPreferences.sizes[slot] || {};
-            if (width !== null) size.width = width;
-            if (height !== null) size.height = height;
-            honorBoxPreferences.sizes[slot] = size;
+        const bindLiveBoxSizeInput = (input, dimension, minimum, maximum) => {
+          input?.addEventListener('input', (event) => {
+            const rawValue = event.target.value;
+            if (honorBoxSelectedSlots.size === 0 || rawValue === '') return;
+            const value = Number(rawValue);
+            if (!Number.isFinite(value) || value < minimum || value > maximum) return;
+
+            honorBoxSelectedSlots.forEach((slot) => {
+              const size = honorBoxPreferences.sizes[slot] || {};
+              size[dimension] = value;
+              honorBoxPreferences.sizes[slot] = size;
+              const box = viewer?.scalerElement?.querySelector(`.honor-roll-student-card[data-slot-index="${slot}"]`);
+              if (box) {
+                box.style[dimension] = `${value}px`;
+                if (dimension === 'height') box.style.minHeight = `${value}px`;
+              }
+            });
+            saveHonorBoxPreferences();
           });
-          saveHonorBoxPreferences();
-          if (viewer) await viewer.refreshContent(false);
-        });
+        };
+        bindLiveBoxSizeInput(controlsContainer.querySelector('#rv-honor-box-width'), 'width', 60, 640);
+        bindLiveBoxSizeInput(controlsContainer.querySelector('#rv-honor-box-height'), 'height', 40, 400);
 
         // School select binding
         const schoolSelect = controlsContainer.querySelector('#rv-honor-filter-school');
