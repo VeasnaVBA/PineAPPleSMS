@@ -5611,7 +5611,7 @@ export const ScoresPage = {
               </div>
 
               <!-- Center Arched "តារាងកិត្តិយស" + Month / Year / Class Subtitles -->
-              <div class="text-center" style="margin-top: 2px; transform: translateY(10px);">
+              <div class="text-center" style="margin-top: 2px; transform: translateY(30px);">
                 <!-- Arched SVG Title: តារាងកិត្តិយស -->
                 <div style="display: flex; justify-content: center; margin-bottom: -8px;">
                   <svg viewBox="0 0 420 76" width="420" height="76" xmlns="http://www.w3.org/2000/svg" style="overflow: visible;">
