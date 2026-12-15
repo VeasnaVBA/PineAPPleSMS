@@ -5619,15 +5619,15 @@ export const ScoresPage = {
                       <path id="hrTitleArcPath" d="M 28,64 Q 210,16 392,64" />
                     </defs>
                     <!-- Outer Navy Stroke -->
-                    <text font-family="'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', cursive, sans-serif" font-size="28" fill="none" stroke="#0f296b" stroke-width="7.5" stroke-linejoin="round">
+                    <text font-family="'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', cursive, sans-serif" font-size="30" fill="none" stroke="#0f296b" stroke-width="7.5" stroke-linejoin="round">
                       <textPath href="#hrTitleArcPath" startOffset="50%" text-anchor="middle">តារាងកិត្តិយស</textPath>
                     </text>
                     <!-- Middle Crisp White Outline -->
-                    <text font-family="'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', cursive, sans-serif" font-size="28" fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">
+                    <text font-family="'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', cursive, sans-serif" font-size="30" fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">
                       <textPath href="#hrTitleArcPath" startOffset="50%" text-anchor="middle">តារាងកិត្តិយស</textPath>
                     </text>
                     <!-- Inner Royal Navy Fill -->
-                    <text font-family="'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', cursive, sans-serif" font-size="28" fill="#0f296b">
+                    <text font-family="'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', cursive, sans-serif" font-size="30" fill="#0f296b">
                       <textPath href="#hrTitleArcPath" startOffset="50%" text-anchor="middle">តារាងកិត្តិយស</textPath>
                     </text>
                   </svg>
