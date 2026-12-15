@@ -4618,12 +4618,14 @@ export const ScoresPage = {
       elegant: { label: '9 · Elegant corner', color: '#be185d', border: '5px double', radius: '12px', shadow: 'inset 0 0 0 2px #ffffff', background: '#fffdfd', ornament: true },
       modern: { label: '10 · Modern gradient', color: '#0891b2', border: '3px solid', radius: '14px', shadow: '0 3px 10px #0f172a22', background: 'linear-gradient(135deg, #ffffff, #f1f5f9)', ornament: false }
     };
-    let honorBoxPreferences = { style: 'floral', dimensions: { width: 290, height: 112 }, positions: {}, sizes: {} };
+    let honorBoxPreferences = { style: 'floral', color: '#16803c', dimensions: { width: 290, height: 112 }, positions: {}, sizes: {} };
     try {
       const savedBoxPreferences = JSON.parse(localStorage.getItem(honorBoxStorageKey) || 'null');
       if (savedBoxPreferences && typeof savedBoxPreferences === 'object') {
+        const savedStyle = honorBoxStyles[savedBoxPreferences.style] ? savedBoxPreferences.style : 'floral';
         honorBoxPreferences = {
-          style: honorBoxStyles[savedBoxPreferences.style] ? savedBoxPreferences.style : 'floral',
+          style: savedStyle,
+          color: /^#[0-9a-f]{6}$/i.test(savedBoxPreferences.color || '') ? savedBoxPreferences.color : honorBoxStyles[savedStyle].color,
           dimensions: {
             width: Number(savedBoxPreferences.dimensions?.width) >= 180 && Number(savedBoxPreferences.dimensions?.width) <= 320 ? Number(savedBoxPreferences.dimensions.width) : 290,
             height: Number(savedBoxPreferences.dimensions?.height) >= 60 && Number(savedBoxPreferences.dimensions?.height) <= 400 ? Number(savedBoxPreferences.dimensions.height) : 112
@@ -4807,12 +4809,13 @@ export const ScoresPage = {
     const decorateHonorRollBoxes = (root) => {
       root.querySelectorAll('.honor-roll-student-card').forEach((card) => {
         const style = honorBoxStyles[honorBoxPreferences.style] || honorBoxStyles.floral;
+        const boxColor = honorBoxPreferences.color || style.color;
         card.dataset.frameStyle = honorBoxPreferences.style;
-        card.style.setProperty('border', `${style.border} ${style.color}`, 'important');
+        card.style.setProperty('border', `${style.border} ${boxColor}`, 'important');
         card.style.setProperty('border-radius', style.radius, 'important');
         card.style.setProperty('box-shadow', style.shadow, 'important');
         card.style.setProperty('background', style.background, 'important');
-        card.style.setProperty('border-color', style.color, 'important');
+        card.style.setProperty('border-color', boxColor, 'important');
         card.style.cursor = honorBoxMoveEnabled ? 'move' : '';
         card.style.touchAction = '';
         const slot = card.dataset.slotIndex;
@@ -4823,8 +4826,8 @@ export const ScoresPage = {
         if (ornament) {
           ornament.style.display = style.ornament ? 'block' : 'none';
           ornament.querySelectorAll('[data-box-accent]').forEach((shape) => {
-            shape.setAttribute('stroke', style.color);
-            if (shape.dataset.boxFillAccent === 'true') shape.setAttribute('fill', style.color);
+            shape.setAttribute('stroke', boxColor);
+            if (shape.dataset.boxFillAccent === 'true') shape.setAttribute('fill', boxColor);
           });
         }
 
@@ -5060,6 +5063,8 @@ export const ScoresPage = {
             <select id="rv-honor-box-style" aria-label="Honor roll box style" class="h-8 min-w-[170px] px-2 rounded-md border border-input bg-card text-xs font-medium text-foreground cursor-pointer">
               ${Object.entries(honorBoxStyles).map(([key, style]) => `<option value="${key}" ${key === honorBoxPreferences.style ? 'selected' : ''}>${style.label}</option>`).join('')}
             </select>
+            <label for="rv-honor-box-color" class="text-muted-foreground whitespace-nowrap">${isKm ? 'ពណ៌:' : 'Color:'}</label>
+            <input id="rv-honor-box-color" type="color" value="${honorBoxPreferences.color}" aria-label="Box frame color" title="Choose box frame color" class="h-8 w-10 p-1 rounded-md border border-input bg-card cursor-pointer" />
             <label for="rv-honor-box-width" class="text-muted-foreground whitespace-nowrap">W</label>
             <input id="rv-honor-box-width" type="number" min="180" max="320" step="1" value="${honorBoxPreferences.dimensions.width}" aria-label="Box width in pixels" class="h-8 w-16 px-1 rounded-md border border-input bg-card text-xs text-foreground" />
             <label for="rv-honor-box-height" class="text-muted-foreground whitespace-nowrap">H</label>
@@ -5068,8 +5073,24 @@ export const ScoresPage = {
         `;
         controlsContainer.querySelector('#rv-honor-box-style')?.addEventListener('change', async (event) => {
           honorBoxPreferences.style = honorBoxStyles[event.target.value] ? event.target.value : 'floral';
+          honorBoxPreferences.color = honorBoxStyles[honorBoxPreferences.style].color;
+          const colorInput = controlsContainer.querySelector('#rv-honor-box-color');
+          if (colorInput) colorInput.value = honorBoxPreferences.color;
           saveHonorBoxPreferences();
           if (viewer) await viewer.refreshContent(false);
+        });
+        controlsContainer.querySelector('#rv-honor-box-color')?.addEventListener('input', (event) => {
+          honorBoxPreferences.color = event.target.value;
+          const style = honorBoxStyles[honorBoxPreferences.style] || honorBoxStyles.floral;
+          viewer?.scalerElement?.querySelectorAll('.honor-roll-student-card').forEach((card) => {
+            card.style.setProperty('border', `${style.border} ${honorBoxPreferences.color}`, 'important');
+            card.style.setProperty('border-color', honorBoxPreferences.color, 'important');
+            card.querySelectorAll('svg[aria-hidden="true"] [data-box-accent]').forEach((shape) => {
+              shape.setAttribute('stroke', honorBoxPreferences.color);
+              if (shape.dataset.boxFillAccent === 'true') shape.setAttribute('fill', honorBoxPreferences.color);
+            });
+          });
+          saveHonorBoxPreferences();
         });
         const bindLiveDimension = (input, dimension, minimum, maximum) => {
           input?.addEventListener('input', (event) => {
