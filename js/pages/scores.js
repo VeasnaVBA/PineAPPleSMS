@@ -5584,8 +5584,9 @@ export const ScoresPage = {
           <div class="moeys-report-document honor-roll-document mx-auto"
                style="width: 100% !important; min-height: 281mm !important; height: 281mm !important; position: relative !important; box-sizing: border-box !important; background: #ffffff !important; padding: 13mm 14mm 11mm 14mm !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; overflow: hidden !important; font-family: 'Khmer OS Siemreap', 'Siemreap', sans-serif;">
 
-            <!-- Single thin page border -->
-            <div class="honor-roll-page-border" style="position: absolute; inset: 6mm; border: 1px solid ${honorBoxPreferences.color}; pointer-events: none; z-index: 1;"></div>
+            <!-- Double page border: heavier outer line and thin inner line -->
+            <div class="honor-roll-page-border" style="position: absolute; inset: 6mm; border: 2px solid ${honorBoxPreferences.color}; pointer-events: none; z-index: 1;"></div>
+            <div class="honor-roll-page-border" style="position: absolute; inset: 7.5mm; border: 1px solid ${honorBoxPreferences.color}; pointer-events: none; z-index: 1;"></div>
 
             <!-- 1. TOP HEADER + ARCHED TITLE BLOCK -->
             <div style="position: relative; z-index: 5;">
