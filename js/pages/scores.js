@@ -5611,23 +5611,23 @@ export const ScoresPage = {
               </div>
 
               <!-- Center Arched "តារាងកិត្តិយស" + Month / Year / Class Subtitles -->
-              <div class="text-center" style="margin-top: 2px;">
+              <div class="text-center" style="margin-top: 2px; transform: translateY(10px);">
                 <!-- Arched SVG Title: តារាងកិត្តិយស -->
                 <div style="display: flex; justify-content: center; margin-bottom: -8px;">
-                  <svg viewBox="0 0 420 76" width="335" height="62" xmlns="http://www.w3.org/2000/svg" style="overflow: visible;">
+                  <svg viewBox="0 0 420 76" width="420" height="76" xmlns="http://www.w3.org/2000/svg" style="overflow: visible;">
                     <defs>
                       <path id="hrTitleArcPath" d="M 28,64 Q 210,16 392,64" />
                     </defs>
                     <!-- Outer Navy Stroke -->
-                    <text font-family="'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', cursive, sans-serif" font-size="30" fill="none" stroke="#0f296b" stroke-width="7.5" stroke-linejoin="round">
+                    <text font-family="'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', cursive, sans-serif" font-size="50" fill="none" stroke="#0f296b" stroke-width="12.5" stroke-linejoin="round">
                       <textPath href="#hrTitleArcPath" startOffset="50%" text-anchor="middle">តារាងកិត្តិយស</textPath>
                     </text>
                     <!-- Middle Crisp White Outline -->
-                    <text font-family="'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', cursive, sans-serif" font-size="30" fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">
+                    <text font-family="'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', cursive, sans-serif" font-size="50" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linejoin="round">
                       <textPath href="#hrTitleArcPath" startOffset="50%" text-anchor="middle">តារាងកិត្តិយស</textPath>
                     </text>
                     <!-- Inner Royal Navy Fill -->
-                    <text font-family="'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', cursive, sans-serif" font-size="30" fill="#0f296b">
+                    <text font-family="'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', cursive, sans-serif" font-size="50" fill="#0f296b">
                       <textPath href="#hrTitleArcPath" startOffset="50%" text-anchor="middle">តារាងកិត្តិយស</textPath>
                     </text>
                   </svg>
