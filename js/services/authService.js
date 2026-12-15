@@ -129,17 +129,21 @@ class AuthService {
    * Check existing httpOnly JWT cookie session on page load
    */
   async checkSession() {
+    const userAtStart = this.currentUser;
     activateDatabaseAccount(null);
     try {
       const res = await fetch('/api/me', {
         method: 'GET',
         credentials: 'include'
       });
+      // A login may complete while the session request is in flight.
+      if (this.currentUser !== userAtStart) return this.currentUser;
       if (!res.ok) {
         this.currentUser = null;
         return null;
       }
       const data = await res.json();
+      if (this.currentUser !== userAtStart) return this.currentUser;
       if (data && data.user) {
         activateDatabaseAccount(data.user.id);
         this.currentUser = {
@@ -151,6 +155,7 @@ class AuthService {
       this.currentUser = null;
       return null;
     } catch {
+      if (this.currentUser !== userAtStart) return this.currentUser;
       this.currentUser = null;
       return null;
     }

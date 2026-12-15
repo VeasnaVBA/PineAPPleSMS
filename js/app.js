@@ -11,7 +11,7 @@ import { permissionService } from './services/permissionService.js';
 import { WorkspaceSetupService } from './services/workspaceSetupService.js';
 import { Sidebar } from './components/sidebar.js?v=3.1.41';
 import { Topbar } from './components/topbar.js?v=3.0.88';
-import { Router } from './router.js?v=3.2.07';
+import { Router } from './router.js?v=3.2.08';
 import { LoginPage } from './pages/login.js';
 import { stopResourcePolling, preloadWorkspaceBootstrap } from './services/resourceService.js';
 
@@ -40,14 +40,17 @@ class SchoolApp {
       }
     });
 
-    // Check existing httpOnly cookie session via /api/me
+    // Show the login screen immediately. Session validation can wait on a cold
+    // serverless function and Google Sheets, so it should not block first paint.
+    i18n.init();
+    this.showLogin();
+
     const user = await authService.checkSession();
-    if (user) {
+    if (user && authService.getCurrentUser() === user) {
       await this.loadUserPreferences();
-      await this.showAppShell();
-    } else {
-      i18n.init();
-      this.showLogin();
+      if (authService.getCurrentUser() === user) {
+        await this.showAppShell();
+      }
     }
 
     console.log('SmartSchool Application ready.');

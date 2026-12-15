@@ -3,21 +3,6 @@
  * Handles navigation without page reloads, compatible with browser & Electron
  * Enforces route-level RBAC permissions (ADMIN, DIRECTOR, TEACHER)
  */
-import { DashboardPage } from './pages/dashboard.js?v=3.0.99';
-import { StudentsPage } from './pages/students.js?v=3.2.08';
-import { TeachersPage } from './pages/teachers.js?v=3.1.20';
-import { OfficerTeachersPage } from './pages/officerTeachers.js?v=3.2.02';
-import { ClassesPage } from './pages/classes.js?v=3.1.37';
-import { AttendancePage } from './pages/attendance.js?v=3.1.17';
-import { ScoresPage } from './pages/scores.js?v=3.2.08';
-import { ReportsPage } from './pages/reports.js?v=3.1.15';
-import { SettingsPage } from './pages/settings.js?v=3.0.99';
-import { UsersPage } from './pages/users.js?v=3.0.99';
-import { SchoolsPage } from './pages/schools.js?v=3.1.16';
-import { RegistrationPage } from './pages/registration.js?v=3.0.99';
-import { PromotionPage } from './pages/promotion.js?v=3.0.99';
-import { SubjectsPage } from './pages/subjects.js?v=3.0.99';
-import { DownloadDataPage } from './pages/downloadData.js?v=3.1.08';
 import { authService } from './services/authService.js';
 import { WorkspaceSetupService } from './services/workspaceSetupService.js';
 import { getIcon } from './components/icons.js';
@@ -26,20 +11,21 @@ import { renderLoadingSpinner, startResourcePolling, stopResourcePolling, hasFre
 import { getDatabaseMode } from './database/db.js';
 
 const routes = {
-  dashboard: DashboardPage,
-  registration: RegistrationPage,
-  promotion: PromotionPage,
-  schools: SchoolsPage,
-  classes: ClassesPage,
-  teachers: TeachersPage,
-  subjects: SubjectsPage,
-  students: StudentsPage,
-  attendance: AttendancePage,
-  scores: ScoresPage,
-  reports: ReportsPage,
-  settings: SettingsPage,
-  users: UsersPage,
-  'download-data': DownloadDataPage
+  dashboard: () => import('./pages/dashboard.js?v=3.0.99').then((module) => module.DashboardPage),
+  registration: () => import('./pages/registration.js?v=3.0.99').then((module) => module.RegistrationPage),
+  promotion: () => import('./pages/promotion.js?v=3.0.99').then((module) => module.PromotionPage),
+  schools: () => import('./pages/schools.js?v=3.1.16').then((module) => module.SchoolsPage),
+  classes: () => import('./pages/classes.js?v=3.1.37').then((module) => module.ClassesPage),
+  teachers: () => import('./pages/teachers.js?v=3.1.20').then((module) => module.TeachersPage),
+  officerTeachers: () => import('./pages/officerTeachers.js?v=3.2.02').then((module) => module.OfficerTeachersPage),
+  subjects: () => import('./pages/subjects.js?v=3.0.99').then((module) => module.SubjectsPage),
+  students: () => import('./pages/students.js?v=3.2.08').then((module) => module.StudentsPage),
+  attendance: () => import('./pages/attendance.js?v=3.1.17').then((module) => module.AttendancePage),
+  scores: () => import('./pages/scores.js?v=3.2.08').then((module) => module.ScoresPage),
+  reports: () => import('./pages/reports.js?v=3.1.15').then((module) => module.ReportsPage),
+  settings: () => import('./pages/settings.js?v=3.0.99').then((module) => module.SettingsPage),
+  users: () => import('./pages/users.js?v=3.0.99').then((module) => module.UsersPage),
+  'download-data': () => import('./pages/downloadData.js?v=3.1.08').then((module) => module.DownloadDataPage)
 };
 
 export class Router {
@@ -49,6 +35,7 @@ export class Router {
     this.currentRoute = ''; // Empty until the first route loads so the initial page also shows its loader.
     this.currentRawHash = '';
     this._refreshDebounce = null;
+    this._routeLoadId = 0;
 
     window.addEventListener('hashchange', () => this.handleRoute());
     
@@ -170,16 +157,15 @@ export class Router {
       }
     }
 
-    let defaultFallback = routes.dashboard;
+    let fallbackRoute = 'dashboard';
     if (cleanRole === 'ADMIN') {
-      defaultFallback = routes.users;
+      fallbackRoute = 'users';
     } else if (cleanRole === 'OFFICER') {
-      defaultFallback = (effectiveRouteKey === 'students') ? routes.students : (effectiveRouteKey === 'classes' ? routes.classes : (effectiveRouteKey === 'settings' ? routes.settings : OfficerTeachersPage));
+      fallbackRoute = ['students', 'classes', 'settings'].includes(effectiveRouteKey) ? effectiveRouteKey : 'officerTeachers';
     }
-    let page = routes[effectiveRouteKey] || defaultFallback;
-    if (effectiveRouteKey === 'teachers' && cleanRole === 'OFFICER') {
-      page = OfficerTeachersPage;
-    }
+    const pageLoader = effectiveRouteKey === 'teachers' && cleanRole === 'OFFICER'
+      ? routes.officerTeachers
+      : routes[effectiveRouteKey] || routes[fallbackRoute];
 
     const hashChanged = this.currentRawHash !== rawHash;
     this.currentRawHash = rawHash;
@@ -191,6 +177,7 @@ export class Router {
     }
 
     this.currentRoute = effectiveRouteKey;
+    const routeLoadId = ++this._routeLoadId;
     // Presentation hook for route-specific visual styles only.
     if (this.container) this.container.dataset.pageRoute = effectiveRouteKey;
     this.sidebar?.setActive(effectiveRouteKey, rawHash);
@@ -249,7 +236,13 @@ export class Router {
       if (getDatabaseMode() === 'online' && !force && (!primaryResource || !hasFreshResource(primaryResource))) {
         renderLoadingSpinner(this.container);
       }
+      const page = await pageLoader();
+      if (routeLoadId !== this._routeLoadId) return;
       await page.render(this.container);
+      if (routeLoadId !== this._routeLoadId) {
+        this.loadRoute(this.currentRoute, true, this.currentRawHash);
+        return;
+      }
       if (getDatabaseMode() === 'online') {
         startResourcePolling(() => {
           if (this.currentRoute && this.currentRoute !== 'scores' && this.currentRoute !== 'attendance') {

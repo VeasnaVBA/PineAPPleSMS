@@ -3,9 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta http-equiv="Pragma" content="no-cache" />
-  <meta http-equiv="Expires" content="0" />
   <title>PineAPPleSMS</title>
   <link rel="icon" type="image/png" href="assets/icon.png" />
   <link rel="shortcut icon" href="assets/icon.png" />
@@ -14,8 +11,7 @@
   <!-- Google Fonts Preconnect and Stylesheet -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Kantumruy+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Moul&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&family=Siemreap&display=swap" />
-  <link href="https://fonts.googleapis.com/css2?family=Moul&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Kantumruy+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Moul&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&family=Siemreap&display=swap" />
 
   <!-- Global Error Handler to prevent silent blank screens -->
   <script>
@@ -110,79 +106,54 @@
     })();
   </script>
 
-  <!-- Tailwind CSS CDN for JIT dynamic classes -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Precompiled Tailwind CSS is served locally. -->
+
+  <!-- Spreadsheet tools are warmed after the first render instead of blocking startup. -->
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ["var(--font-en)", "var(--font-km)", "sans-serif"],
-            khmer: ["var(--font-km)", "var(--font-en)", "sans-serif"],
-            en: ["var(--font-en)", "sans-serif"],
-            km: ["var(--font-km)", "sans-serif"],
-          },
-          colors: {
-            border: "var(--border)",
-            input: "hsl(var(--input))",
-            ring: "hsl(var(--ring))",
-            background: "hsl(var(--background))",
-            foreground: "hsl(var(--foreground))",
-            primary: {
-              DEFAULT: "var(--main-btn-color, var(--primary))",
-              foreground: "var(--main-btn-foreground, var(--primary-foreground))",
-            },
-            secondary: {
-              DEFAULT: "hsl(var(--secondary))",
-              foreground: "hsl(var(--secondary-foreground))",
-            },
-            destructive: {
-              DEFAULT: "var(--danger)",
-              foreground: "var(--destructive-foreground)",
-            },
-            muted: {
-              DEFAULT: "hsl(var(--muted))",
-              foreground: "hsl(var(--muted-foreground))",
-            },
-            accent: {
-              DEFAULT: "var(--accent-soft)",
-              foreground: "hsl(var(--accent-foreground))",
-            },
-            popover: {
-              DEFAULT: "hsl(var(--popover))",
-              foreground: "hsl(var(--popover-foreground))",
-            },
-            card: {
-              DEFAULT: "hsl(var(--card))",
-              foreground: "hsl(var(--card-foreground))",
-            },
-            success: {
-              DEFAULT: "var(--success)",
-              foreground: "hsl(var(--success-foreground))",
-            },
-            warning: {
-              DEFAULT: "var(--warning)",
-              foreground: "hsl(var(--warning-foreground))",
-            },
-          },
-          borderRadius: {
-            lg: "var(--radius)",
-            md: "calc(var(--radius) - 2px)",
-            sm: "calc(var(--radius) - 4px)",
-          }
+    (function () {
+      var excelLibrariesPromise;
+      window.loadExcelLibraries = function () {
+        if (window.XLSX && window.ExcelJS) return Promise.resolve();
+        if (excelLibrariesPromise) return excelLibrariesPromise;
+
+        function load(src, globalName) {
+          if (window[globalName]) return Promise.resolve();
+          return new Promise(function (resolve, reject) {
+            var script = document.createElement('script');
+            script.src = src;
+            script.async = true;
+            script.onload = resolve;
+            script.onerror = function () { reject(new Error('Failed to load ' + globalName)); };
+            document.head.appendChild(script);
+          });
         }
-      }
-    };
+
+        excelLibrariesPromise = Promise.all([
+          load('assets/vendor/xlsx.full.min.js', 'XLSX'),
+          load('assets/vendor/exceljs.min.js', 'ExcelJS')
+        ]).catch(function (error) {
+          excelLibrariesPromise = null;
+          console.error('Could not load spreadsheet tools:', error);
+          throw error;
+        });
+        return excelLibrariesPromise;
+      };
+
+      window.addEventListener('load', function () {
+        var warmSpreadsheetTools = function () {
+          window.loadExcelLibraries().catch(function () {});
+        };
+        if ('requestIdleCallback' in window) {
+          window.requestIdleCallback(warmSpreadsheetTools, { timeout: 2500 });
+        } else {
+          window.setTimeout(warmSpreadsheetTools, 1200);
+        }
+      }, { once: true });
+    })();
   </script>
 
-
-  <!-- Standalone Offline Client-side Excel Libraries (SheetJS & ExcelJS) -->
-  <script src="assets/vendor/xlsx.full.min.js"></script>
-  <script src="assets/vendor/exceljs.min.js"></script>
-
   <!-- Local fallback / precompiled styles -->
-  <link rel="stylesheet" href="css/tailwind.css?v=3.1.41" />
+  <link rel="stylesheet" href="css/tailwind.css?v=3.2.11" />
   <link rel="stylesheet" href="css/app.css?v=3.1.41" />
   <link rel="stylesheet" href="css/ui-react.bundle.css?v=3.1.41" />
   <link rel="stylesheet" href="css/design-refresh.css?v=11" />
@@ -248,6 +219,6 @@
   <script src="js/ui-react.bundle.js?v=3.2.06"></script>
 
   <!-- Main JavaScript Module Entrypoint -->
-  <script type="module" src="js/app.js?v=3.2.10"></script>
+  <script type="module" src="js/app.js?v=3.2.11"></script>
 </body>
 </html>
