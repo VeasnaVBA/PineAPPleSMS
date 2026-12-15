@@ -4777,9 +4777,26 @@ export const ScoresPage = {
 
       if (!showHonorPhotos) {
         return `
-          <div class="honor-roll-student-card flex items-center justify-center select-none" data-slot-index="${slotIdx}" data-student-id="${escapeHtml(studentId)}" style="position: relative; width: 250px; min-height: 64px; box-sizing: border-box; gap: 14px; padding: 10px 16px; border: 1.5px solid #d4af37; border-radius: 10px; background: linear-gradient(135deg, #ffffff 0%, #f8fbff 100%); box-shadow: 0 2px 7px rgba(15, 41, 107, 0.12);">
-            <span style="display: inline-flex; align-items: center; justify-content: center; flex: 0 0 42px; height: 42px; border-radius: 50%; background: linear-gradient(145deg, #0f5ec9, #062966); color: #ffffff; font-family: 'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', sans-serif; font-size: 22px; line-height: 1; box-shadow: 0 2px 4px rgba(6, 41, 102, 0.25);">${isKm ? rankKh : rankNum}</span>
-            <span contenteditable="true" spellcheck="false" class="outline-none focus:ring-1 focus:ring-primary/40 rounded px-1" style="font-family: 'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', 'Khmer OS Siemreap', sans-serif !important; font-size: 19px !important; line-height: 1.55 !important; font-weight: 700; color: #0f296b; text-align: center;">${escapeHtml(fullName)}</span>
+          <div class="honor-roll-student-card flex items-center justify-center select-none" data-slot-index="${slotIdx}" data-student-id="${escapeHtml(studentId)}" style="position: relative; width: 290px; min-height: 112px; box-sizing: border-box; gap: 14px; padding: 12px 18px; border: 2px solid #15803d; border-radius: 2px; background: #ffffff; box-shadow: none; overflow: hidden;">
+            <svg aria-hidden="true" viewBox="0 0 290 112" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;">
+              <rect x="3" y="3" width="284" height="106" fill="none" stroke="#1e3a8a" stroke-width="1" />
+              <g fill="none" stroke="#16803c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 35 C18 31 12 16 31 5 C32 22 49 15 61 5 M5 50 C18 43 20 23 34 12 M35 5 C39 18 52 21 66 16" />
+                <path d="M285 35 C272 31 278 16 259 5 C258 22 241 15 229 5 M285 50 C272 43 270 23 256 12 M255 5 C251 18 238 21 224 16" />
+                <path d="M5 77 C18 81 12 96 31 107 C32 90 49 97 61 107 M5 62 C18 69 20 89 34 100 M35 107 C39 94 52 91 66 96" />
+                <path d="M285 77 C272 81 278 96 259 107 C258 90 241 97 229 107 M285 62 C272 69 270 89 256 100 M255 107 C251 94 238 91 224 96" />
+              </g>
+              <g fill="#2f9e59" stroke="#1e3a8a" stroke-width="0.8">
+                <circle cx="17" cy="17" r="3" /><circle cx="273" cy="17" r="3" />
+                <circle cx="17" cy="95" r="3" /><circle cx="273" cy="95" r="3" />
+                <path d="M43 9 C49 2 56 3 59 8 C53 13 47 13 43 9Z" />
+                <path d="M247 9 C241 2 234 3 231 8 C237 13 243 13 247 9Z" />
+                <path d="M43 103 C49 110 56 109 59 104 C53 99 47 99 43 103Z" />
+                <path d="M247 103 C241 110 234 109 231 104 C237 99 243 99 247 103Z" />
+              </g>
+            </svg>
+            <span style="position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 42px; height: 42px; border-radius: 50%; background: linear-gradient(145deg, #0f5ec9, #062966); color: #ffffff; font-family: 'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', sans-serif; font-size: 22px; line-height: 1; box-shadow: 0 2px 4px rgba(6, 41, 102, 0.25);">${isKm ? rankKh : rankNum}</span>
+            <span contenteditable="true" spellcheck="false" class="outline-none focus:ring-1 focus:ring-primary/40 rounded px-1" style="position: relative; z-index: 1; font-family: 'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', 'Khmer OS Siemreap', sans-serif !important; font-size: 19px !important; line-height: 1.55 !important; font-weight: 700; color: #0f296b; text-align: center;">${escapeHtml(fullName)}</span>
           </div>
         `;
       }
@@ -5371,13 +5388,13 @@ export const ScoresPage = {
               </div>
 
               <!-- Row 2 (Middle Left & Right): Rank ២ (left) & Rank ៣ (right) -->
-              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 565px; margin: -12px auto 0 auto;">
+              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 640px; margin: 28px auto 0 auto;">
                 ${renderStudentHonorCard(top5[1], top5[1]?.rank || 2, 1)}
                 ${renderStudentHonorCard(top5[2], top5[2]?.rank || 3, 2)}
               </div>
 
               <!-- Row 3 (Bottom Left & Right): Rank ៤ (left) & Rank ៥ (right), aligned with row 2 -->
-              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 565px; margin: 4px auto 0 auto;">
+              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 640px; margin: 28px auto 0 auto;">
                 ${renderStudentHonorCard(top5[3], top5[3]?.rank || 4, 3)}
                 ${renderStudentHonorCard(top5[4], top5[4]?.rank || 5, 4)}
               </div>
