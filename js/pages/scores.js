@@ -5036,29 +5036,12 @@ export const ScoresPage = {
             <input id="rv-honor-box-width" type="number" min="180" max="320" step="1" value="${honorBoxPreferences.dimensions.width}" aria-label="Box width in pixels" class="h-8 w-16 px-1 rounded-md border border-input bg-card text-xs text-foreground" />
             <label for="rv-honor-box-height" class="text-muted-foreground whitespace-nowrap">H</label>
             <input id="rv-honor-box-height" type="number" min="60" max="400" step="1" value="${honorBoxPreferences.dimensions.height}" aria-label="Box height in pixels" class="h-8 w-16 px-1 rounded-md border border-input bg-card text-xs text-foreground" />
-            <div class="relative ml-1 border-l border-border pl-2">
-              <button id="rv-honor-signature-lunar-trigger" type="button" class="h-8 px-2.5 rounded-md border border-primary/30 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5" title="${isKm ? 'ជ្រើសរើសថ្ងៃចន្ទគតិសម្រាប់ហត្ថលេខា' : 'Pick Khmer lunar date for signature'}">
-                ${getIcon('moon', 'w-3.5 h-3.5')}<span>${isKm ? 'ជ្រើសថ្ងៃចន្ទគតិ' : 'Lunar date'}</span>
+            <div class="ml-1 flex items-center gap-1.5 border-l border-border pl-2">
+              <label for="rv-honor-signature-solar-date" class="text-muted-foreground text-xs whitespace-nowrap">${t('common.date')}</label>
+              <input id="rv-honor-signature-solar-date" type="date" aria-label="Choose regular date to convert to Khmer lunar date" value="${selectedReportDate.getFullYear()}-${String(selectedReportDate.getMonth() + 1).padStart(2, '0')}-${String(selectedReportDate.getDate()).padStart(2, '0')}" class="h-8 w-36 px-2 rounded-md border border-input bg-card text-xs text-foreground cursor-pointer" />
+              <button id="rv-honor-signature-date-insert" type="button" class="h-8 px-2.5 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5" title="Convert selected regular date to Khmer lunar and insert it in the signature">
+                ${getIcon('check', 'w-3.5 h-3.5')}<span>${isKm ? t('common.add') : 'Insert'}</span>
               </button>
-              <div id="rv-honor-signature-lunar-menu" class="hidden absolute right-0 top-[calc(100%+8px)] z-[100] w-80 p-3 bg-card text-card-foreground border border-border rounded-xl shadow-xl space-y-2.5 font-khmer">
-                <p class="text-xs font-semibold text-foreground">${isKm ? 'កាលបរិច្ឆេទហត្ថលេខា (ចន្ទគតិ)' : 'Signature date (Khmer lunar)'}</p>
-                <div class="grid grid-cols-4 gap-1.5">
-                  <select id="rv-honor-signature-lunar-day" aria-label="Lunar day" class="h-8 min-w-0 px-1 rounded-md border border-input bg-background text-xs text-foreground">
-                    ${Array.from({ length: 15 }, (_, i) => i + 1).map(day => `<option value="${day}" ${day === initialLunarDate.day ? 'selected' : ''}>${toKhmerNumerals(day)}</option>`).join('')}
-                  </select>
-                  <select id="rv-honor-signature-lunar-phase" aria-label="Moon phase" class="h-8 min-w-0 px-1 rounded-md border border-input bg-background text-xs text-foreground">
-                    ${khmerCalendarConstants.MoonPhaseNames.map((phase, index) => `<option value="${index}" ${index === initialLunarDate.moonPhase ? 'selected' : ''}>${phase}</option>`).join('')}
-                  </select>
-                  <select id="rv-honor-signature-lunar-month" aria-label="Lunar month" class="h-8 min-w-0 px-1 rounded-md border border-input bg-background text-xs text-foreground">
-                    ${khmerCalendarConstants.LunarMonthNames.map((month, index) => `<option value="${index}" ${index === initialLunarDate.monthIndex ? 'selected' : ''}>${month}</option>`).join('')}
-                  </select>
-                  <select id="rv-honor-signature-lunar-year" aria-label="Buddhist era year" class="h-8 min-w-0 px-1 rounded-md border border-input bg-background text-xs text-foreground">
-                    ${Array.from({ length: 11 }, (_, i) => initialLunarDate.beYear - 5 + i).map(year => `<option value="${year}" ${year === initialLunarDate.beYear ? 'selected' : ''}>${toKhmerNumerals(year)}</option>`).join('')}
-                  </select>
-                </div>
-                <p id="rv-honor-signature-lunar-preview" class="text-[11px] text-muted-foreground leading-relaxed"></p>
-                <button id="rv-honor-signature-lunar-apply" type="button" class="w-full h-8 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold">${isKm ? 'អនុវត្តកាលបរិច្ឆេទ' : 'Apply date'}</button>
-              </div>
             </div>
           </div>
         `;
@@ -5101,50 +5084,28 @@ export const ScoresPage = {
         bindLiveDimension(controlsContainer.querySelector('#rv-honor-box-width'), 'width', 180, 320);
         bindLiveDimension(controlsContainer.querySelector('#rv-honor-box-height'), 'height', 60, 400);
 
-        const lunarDateTrigger = controlsContainer.querySelector('#rv-honor-signature-lunar-trigger');
-        const lunarDateMenu = controlsContainer.querySelector('#rv-honor-signature-lunar-menu');
-        const lunarDay = controlsContainer.querySelector('#rv-honor-signature-lunar-day');
-        const lunarPhase = controlsContainer.querySelector('#rv-honor-signature-lunar-phase');
-        const lunarMonth = controlsContainer.querySelector('#rv-honor-signature-lunar-month');
-        const lunarYear = controlsContainer.querySelector('#rv-honor-signature-lunar-year');
-        const lunarPreview = controlsContainer.querySelector('#rv-honor-signature-lunar-preview');
-        const lunarApply = controlsContainer.querySelector('#rv-honor-signature-lunar-apply');
-        const updateLunarPreview = () => {
-          if (!lunarPreview) return;
-          const day = toKhmerNumerals(Number(lunarDay?.value));
-          const phase = khmerCalendarConstants.MoonPhaseNames[Number(lunarPhase?.value)] || '';
-          const month = khmerCalendarConstants.LunarMonthNames[Number(lunarMonth?.value)] || '';
-          const year = toKhmerNumerals(Number(lunarYear?.value));
-          lunarPreview.textContent = `${isKm ? 'ថ្ងៃ' : 'Day '}${day}${phase} ${isKm ? 'ខែ' : ''}${month} ${isKm ? 'ព.ស.' : 'BE'} ${year}`;
-        };
-        [lunarDay, lunarPhase, lunarMonth, lunarYear].forEach(input => input?.addEventListener('change', updateLunarPreview));
-        lunarDateTrigger?.addEventListener('click', (event) => {
-          event.stopPropagation();
-          lunarDateMenu?.classList.toggle('hidden');
-          updateLunarPreview();
-        });
-        lunarDateMenu?.addEventListener('click', event => event.stopPropagation());
-        lunarApply?.addEventListener('click', () => {
-          try {
-            selectedReportDate = khmerLunarToDate(
-              Number(lunarDay?.value), Number(lunarPhase?.value),
-              Number(lunarMonth?.value), Number(lunarYear?.value)
-            );
-            selectedReportDate.setHours(12, 0, 0, 0);
-            const lunarText = formatKhmerLunarDate(selectedReportDate);
-            const solarText = `${schoolProvince || 'ភ្នំពេញ'} ${formatKhmerSolarDate(selectedReportDate)}`;
-            const docLunar = viewer?.overlay?.querySelector('#honor-roll-lunar-date');
-            const docSolar = viewer?.overlay?.querySelector('#honor-roll-solar-date');
-            if (docLunar) docLunar.textContent = lunarText;
-            if (docSolar) docSolar.textContent = solarText;
-            viewer?.saveStateForUndo?.();
-            lunarDateMenu?.classList.add('hidden');
-            toast.success(isKm ? 'បានកំណត់កាលបរិច្ឆេទហត្ថលេខា' : 'Signature date applied');
-          } catch (error) {
-            toast.error(isKm ? 'កាលបរិច្ឆេទចន្ទគតិនេះមិនត្រឹមត្រូវទេ' : (error?.message || 'Invalid Khmer lunar date'));
+        controlsContainer.querySelector('#rv-honor-signature-date-insert')?.addEventListener('click', () => {
+          const dateValue = controlsContainer.querySelector('#rv-honor-signature-solar-date')?.value;
+          if (!dateValue) {
+            toast.error(isKm ? `${t('common.select')} ${t('common.date')}` : 'Choose a date first');
+            return;
           }
+          const [year, month, day] = dateValue.split('-').map(Number);
+          const chosenDate = new Date(year, month - 1, day, 12, 0, 0, 0);
+          if (Number.isNaN(chosenDate.getTime())) {
+            toast.error('Invalid date');
+            return;
+          }
+          selectedReportDate = chosenDate;
+          const lunarText = formatKhmerLunarDate(chosenDate);
+          const solarText = (schoolProvince || 'Phnom Penh') + ' ' + formatKhmerSolarDate(chosenDate);
+          const docLunar = viewer?.overlay?.querySelector('#honor-roll-lunar-date');
+          const docSolar = viewer?.overlay?.querySelector('#honor-roll-solar-date');
+          if (docLunar) docLunar.textContent = lunarText;
+          if (docSolar) docSolar.textContent = solarText;
+          viewer?.saveStateForUndo?.();
+          toast.success(isKm ? t('common.done') : 'Converted and inserted Khmer lunar date');
         });
-        updateLunarPreview();
         return;
 
         // Legacy report filters are intentionally hidden; the report uses the selection made before it opens.
