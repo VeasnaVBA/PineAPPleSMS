@@ -5037,10 +5037,11 @@ export const ScoresPage = {
             <label for="rv-honor-box-height" class="text-muted-foreground whitespace-nowrap">H</label>
             <input id="rv-honor-box-height" type="number" min="60" max="400" step="1" value="${honorBoxPreferences.dimensions.height}" aria-label="Box height in pixels" class="h-8 w-16 px-1 rounded-md border border-input bg-card text-xs text-foreground" />
             <div class="ml-1 flex items-center gap-1.5 border-l border-border pl-2">
+              <input id="rv-honor-signature-province" type="text" aria-label="Province shown before the signature date" placeholder="${isKm ? 'ខេត្ត' : 'Province'}" value="${escapeHtml(schoolProvince || '')}" class="h-8 w-32 px-2 rounded-md border border-input bg-card text-xs text-foreground" />
               <label for="rv-honor-signature-solar-date" class="text-muted-foreground text-xs whitespace-nowrap">${t('common.date')}</label>
               <input id="rv-honor-signature-solar-date" type="date" aria-label="Choose regular date to convert to Khmer lunar date" value="${selectedReportDate.getFullYear()}-${String(selectedReportDate.getMonth() + 1).padStart(2, '0')}-${String(selectedReportDate.getDate()).padStart(2, '0')}" class="h-8 w-36 px-2 rounded-md border border-input bg-card text-xs text-foreground cursor-pointer" />
               <button id="rv-honor-signature-date-insert" type="button" class="h-8 px-2.5 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5" title="Convert selected regular date to Khmer lunar and insert it in the signature">
-                ${getIcon('check', 'w-3.5 h-3.5')}<span>${isKm ? t('common.add') : 'Insert'}</span>
+                ${getIcon('check', 'w-3.5 h-3.5')}<span>${isKm ? 'កំណត់ថ្ងៃខែឆ្នាំ' : 'Set date'}</span>
               </button>
             </div>
           </div>
@@ -5097,8 +5098,9 @@ export const ScoresPage = {
             return;
           }
           selectedReportDate = chosenDate;
+          schoolProvince = controlsContainer.querySelector('#rv-honor-signature-province')?.value.trim() || '';
           const lunarText = formatKhmerLunarDate(chosenDate);
-          const solarText = (schoolProvince || 'Phnom Penh') + ' ' + formatKhmerSolarDate(chosenDate);
+          const solarText = `${schoolProvince} ${formatKhmerSolarDate(chosenDate)}`.trim();
           const docLunar = viewer?.overlay?.querySelector('#honor-roll-lunar-date');
           const docSolar = viewer?.overlay?.querySelector('#honor-roll-solar-date');
           if (docLunar) docLunar.textContent = lunarText;
