@@ -51,6 +51,7 @@ export class ReportViewer {
    * @param {number} [options.defaultFontSize=11] - Base font size in pt
    * @param {boolean} [options.hideFormattingToolbar=false] - Hide the generic editing toolbar for focused reports
    * @param {boolean} [options.hidePageBadges=false] - Hide page counters in focused reports
+   * @param {boolean} [options.disableDirectEditing=false] - Prevent typing directly into report text
    * @param {Function} [options.renderHeaderControls] - (container, viewer) => void
    * @param {Function} options.renderContent - async (paperContainer, viewer) => void
    * @param {Function} [options.onClose] - Callback when closed
@@ -73,6 +74,7 @@ export class ReportViewer {
       defaultFontSize: options.defaultFontSize || 10,
       hideFormattingToolbar: options.hideFormattingToolbar === true,
       hidePageBadges: options.hidePageBadges === true,
+      disableDirectEditing: options.disableDirectEditing === true,
       renderHeaderControls: options.renderHeaderControls || null,
       renderContent: options.renderContent || (() => {}),
       alwaysFresh: options.alwaysFresh !== undefined ? options.alwaysFresh : true,
@@ -1925,11 +1927,16 @@ export class ReportViewer {
       this.applyPageSetup();
       // Re-apply persisted table row height & column widths across all sheets
       this.applySavedTableFormatting();
-      this.applySavedInlineOverrides();
+      if (!this.options.disableDirectEditing) this.applySavedInlineOverrides();
       this.restoreSavedFloatingImages(forceFresh);
       this.restoreSavedFloatingTextBoxes(forceFresh);
       this.bindAllResizableImages();
       this.bindAllFloatingTextBoxes();
+      if (this.options.disableDirectEditing) {
+        this.scalerElement.querySelectorAll('[contenteditable]').forEach(el => el.setAttribute('contenteditable', 'false'));
+        this.scalerElement.querySelectorAll('.a4-sheet-page, .report-viewer-sheet').forEach(el => el.setAttribute('contenteditable', 'false'));
+        this.scalerElement.querySelectorAll('.cursor-text').forEach(el => { el.style.cursor = 'default'; });
+      }
       return;
     }
 

@@ -5051,6 +5051,7 @@ export const ScoresPage = {
       alwaysFresh: true,
       hideFormattingToolbar: true,
       hidePageBadges: true,
+      disableDirectEditing: true,
       defaultOrientation: 'portrait',
       defaultPaperSize: 'A4',
       defaultMargins: { top: 6, bottom: 6, left: 6, right: 6 },
@@ -5587,7 +5588,6 @@ export const ScoresPage = {
               color: #0f296b !important;
               -webkit-text-stroke: 3.5px #ffffff;
               paint-order: stroke fill;
-              filter: drop-shadow(0px 0px 1.2px #0f296b) drop-shadow(0px 1.5px 1.5px rgba(15, 41, 107, 0.75));
               line-height: 1.9 !important;
             }
             .honor-roll-outline-teal {
@@ -5595,7 +5595,6 @@ export const ScoresPage = {
               color: #0b6e4f !important;
               -webkit-text-stroke: 3.2px #ffffff;
               paint-order: stroke fill;
-              filter: drop-shadow(0px 0px 1.2px #064e3b) drop-shadow(0px 1.5px 1.5px rgba(6, 78, 59, 0.75));
               line-height: 1.85 !important;
             }
           </style>
