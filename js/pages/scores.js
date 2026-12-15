@@ -5593,7 +5593,7 @@ export const ScoresPage = {
             <div style="position: relative; z-index: 5;">
               <div class="flex items-start justify-between">
                 <!-- Top-Left: Only Khmer School Name -->
-                <div class="text-center" style="min-width: 175px; padding-top: 18px;">
+                <div class="text-center" style="min-width: 175px; padding-top: 18px; transform: translateY(30px);">
                   <div id="honor-roll-school-kh"
                        contenteditable="true"
                        spellcheck="false"
@@ -5682,7 +5682,7 @@ export const ScoresPage = {
             </div>
 
             <!-- 3. FOOTER DATES & SIGNATURES -->
-            <div style="position: relative; z-index: 5; width: 100%; margin-top: 2px;">
+            <div style="position: relative; z-index: 5; width: 100%; margin-top: 2px; transform: translateY(-60px);">
               <!-- Lunar & Solar Date Block (Right Half) -->
               <div class="text-center" style="width: 60%; margin-left: auto; margin-bottom: 4px;">
                 <p id="honor-roll-lunar-date"
