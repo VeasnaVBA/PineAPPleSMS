@@ -33,6 +33,8 @@ import {
 } from '../utils/dateUtils.js';
 import { openInactiveReasonPrompt } from '../components/inactiveReasonModal.js';
 
+const studentSortCollator = new Intl.Collator(['km', 'en'], { numeric: true, sensitivity: 'base' });
+
 export { 
   formatDisplayDate, 
   toInputDateFormat, 
@@ -196,7 +198,7 @@ export const StudentsPage = {
     this.state.selectedIds.clear();
 
     const [allStudents, classes, academicYears, activeYear] = await Promise.all([
-      StudentService.getAll(),
+      StudentService.getAll({ sort: false }),
       ClassService.getAll(),
       SettingsService.getAcademicYears().then(r => r || []),
       SettingsService.getActiveAcademicYear()
@@ -237,7 +239,7 @@ export const StudentsPage = {
     if (!this._refreshListenerBound) {
       this._refreshListenerBound = true;
       window.addEventListener('app:refresh-data', async () => {
-        this.cachedStudents = await StudentService.getAll();
+        this.cachedStudents = await StudentService.getAll({ sort: false });
         if (this.container && document.body.contains(this.container)) {
           this.state.classes = await ClassService.getAll();
           this.state.academicYears = await SettingsService.getAcademicYears() || [];
@@ -248,11 +250,9 @@ export const StudentsPage = {
     }
 
     // Harvest any existing student location values so they are available in dropdowns
-    try {
-      if (allStudents && allStudents.length > 0) {
-        await LocationService.harvestFromStudents(allStudents);
-      }
-    } catch (_) {}
+    if (allStudents && allStudents.length > 0) {
+      LocationService.harvestFromStudents(allStudents).catch(() => {});
+    }
   },
 
   renderLayout() {
@@ -916,7 +916,7 @@ export const StudentsPage = {
 
   async loadData(forceRefresh = false) {
     if (!this.cachedStudents || forceRefresh) {
-      this.cachedStudents = await StudentService.getAll();
+      this.cachedStudents = await StudentService.getAll({ sort: false });
     }
 
     let items = [...this.cachedStudents];
@@ -1058,7 +1058,7 @@ export const StudentsPage = {
         valA = String(valA);
         valB = String(valB);
 
-        const comp = valA.localeCompare(valB, ['km', 'en'], { numeric: true, sensitivity: 'base' });
+        const comp = studentSortCollator.compare(valA, valB);
         if (comp !== 0) {
           return sortDir === 'asc' ? comp : -comp;
         }
@@ -1067,7 +1067,7 @@ export const StudentsPage = {
       // Secondary / Default Sort: ALWAYS Ascending A-Z on Khmer last name (lastNameKh)
       const lastA = String(a.lastNameKh || '');
       const lastB = String(b.lastNameKh || '');
-      const lastComp = lastA.localeCompare(lastB, ['km', 'en'], { numeric: true, sensitivity: 'base' });
+      const lastComp = studentSortCollator.compare(lastA, lastB);
 
       if (sortField === 'lastNameKh') {
         if (lastComp !== 0) return sortDir === 'asc' ? lastComp : -lastComp;
@@ -1078,11 +1078,11 @@ export const StudentsPage = {
       // Tertiary Sort: Khmer first name (firstNameKh) ascending
       const firstA = String(a.firstNameKh || '');
       const firstB = String(b.firstNameKh || '');
-      const firstComp = firstA.localeCompare(firstB, ['km', 'en'], { numeric: true, sensitivity: 'base' });
+      const firstComp = studentSortCollator.compare(firstA, firstB);
       if (firstComp !== 0) return firstComp;
 
       // Quaternary tie-breaker: Student ID
-      return String(a.studentId || '').localeCompare(String(b.studentId || ''), ['km', 'en'], { numeric: true, sensitivity: 'base' });
+      return studentSortCollator.compare(String(a.studentId || ''), String(b.studentId || ''));
     });
 
     // Store exact filtered & sorted dataset for ID Card Studio & exports

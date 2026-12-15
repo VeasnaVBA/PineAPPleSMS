@@ -4,6 +4,37 @@ import { syncStateManager } from './syncStateManager.js';
 import { WorkspaceSetupService } from './workspaceSetupService.js';
 import { SettingsService } from './settingsService.js';
 
+function countStudentsByClass(classes, students) {
+  const classesById = new Map(classes.map(cls => [cls.id, cls]));
+  const classIdsByName = new Map();
+  for (const cls of classes) {
+    const className = cls.name ? String(cls.name).trim().toLowerCase() : '';
+    if (!className) continue;
+    if (!classIdsByName.has(className)) classIdsByName.set(className, []);
+    classIdsByName.get(className).push(cls.id);
+  }
+
+  const counts = new Map();
+  for (const student of students) {
+    const classId = student.classId;
+    const matchingIds = new Set();
+    const exactClass = classesById.get(classId);
+    if (exactClass) matchingIds.add(exactClass.id);
+    if (classId) {
+      for (const id of classIdsByName.get(String(classId).trim().toLowerCase()) || []) {
+        matchingIds.add(id);
+      }
+    }
+    for (const id of matchingIds) {
+      const count = counts.get(id) || { total: 0, active: 0 };
+      count.total++;
+      if (student.status === 'Active') count.active++;
+      counts.set(id, count);
+    }
+  }
+  return counts;
+}
+
 export const ClassService = {
   /**
    * Helper: Check if a classroom is owned by / associated with a user
@@ -270,12 +301,12 @@ export const ClassService = {
    * - Scoped to the single classroom for TEACHER
    * - Unlimited all classes for DIRECTOR and ADMIN
    */
-  async getClassesWithDetails(user = authService.getCurrentUser()) {
+  async getClassesWithDetails(user = authService.getCurrentUser(), { includeStudentCounts = true } = {}) {
     const currentUser = user || authService.getCurrentUser();
     let [classes, teachers, students] = await Promise.all([
       db.getAll('classes'),
       db.getAll('teachers'),
-      db.getAll('students')
+      includeStudentCounts ? db.getAll('students') : Promise.resolve([])
     ]);
 
     if (currentUser && currentUser.role === 'TEACHER') {
@@ -287,23 +318,30 @@ export const ClassService = {
     }
 
     const teacherMap = new Map(teachers.map(t => [t.id, t]));
+    const teacherAliasMap = new Map();
+    for (const teacher of teachers) {
+      for (const key of [teacher.teacherId, teacher.userId, teacher.accountId]) {
+        if (key && !teacherAliasMap.has(key)) teacherAliasMap.set(key, teacher);
+      }
+    }
+
+    const studentCounts = includeStudentCounts ? countStudentsByClass(classes, students) : new Map();
 
     return classes.map(cls => {
-      const teacher = teacherMap.get(cls.teacherId) || 
-        teachers.find(t => t.teacherId === cls.teacherId || t.id === cls.teacherId || t.userId === cls.teacherId || t.accountId === cls.teacherId);
-      const className = cls.name ? String(cls.name).trim().toLowerCase() : '';
-      const enrolled = students.filter(s => 
-        s.classId === cls.id || 
-        (className && s.classId && String(s.classId).trim().toLowerCase() === className)
-      );
+      const teacher = teacherMap.get(cls.teacherId) || teacherAliasMap.get(cls.teacherId);
       return {
         ...cls,
         teacherNameKhmer: teacher?.khmerName || '',
         teacherNameEnglish: teacher?.englishName || '',
-        studentCount: enrolled.length,
-        activeStudentCount: enrolled.filter(s => s.status === 'Active').length
+        studentCount: includeStudentCounts ? (studentCounts.get(cls.id)?.total || 0) : null,
+        activeStudentCount: includeStudentCounts ? (studentCounts.get(cls.id)?.active || 0) : null
       };
     });
+  },
+
+  async getStudentCountsByClass(classes = []) {
+    const students = await db.getAll('students');
+    return countStudentsByClass(classes, students);
   },
 
   // ----------------------------------------------------

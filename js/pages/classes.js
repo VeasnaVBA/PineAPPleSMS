@@ -31,23 +31,25 @@ export const ClassesPage = {
 
   async loadData() {
     const currentUser = authService.getCurrentUser();
-    if (currentUser && currentUser.role === 'TEACHER') {
-      this.state.userClassCount = await ClassService.countByTeacher(currentUser);
-      this.state.isLimitReached = this.state.userClassCount >= 1;
-    } else {
-      this.state.userClassCount = 0;
-      this.state.isLimitReached = false;
-    }
+    const isTeacher = currentUser?.role === 'TEACHER';
+    const [userClassCount, classes, teachers, activeYear] = await Promise.all([
+      isTeacher ? ClassService.countByTeacher(currentUser) : Promise.resolve(0),
+      ClassService.getClassesWithDetails(currentUser, { includeStudentCounts: false }),
+      TeacherService.getAll(),
+      SettingsService.getActiveAcademicYear()
+    ]);
 
-    this.state.classes = await ClassService.getClassesWithDetails();
+    this.state.userClassCount = userClassCount;
+    this.state.isLimitReached = isTeacher && userClassCount >= 1;
+    this.state.classes = classes;
     if (currentUser && currentUser.role === 'TEACHER' && this.state.classes.length > 0) {
       const assignedId = authService.getAssignedClassId();
       if (!assignedId || !this.state.classes.some(c => String(c.id).trim() === String(assignedId).trim())) {
         await authService.setAssignedClassId(this.state.classes[0].id);
       }
     }
-    this.state.teachers = await TeacherService.getAll();
-    this.state.activeYear = await SettingsService.getActiveAcademicYear();
+    this.state.teachers = teachers;
+    this.state.activeYear = activeYear || '2024â€“2025';
   },
 
   renderLayout() {
@@ -158,7 +160,7 @@ export const ClassesPage = {
                       </div>
                       <div class="flex items-center justify-between">
                         <span class="text-muted-foreground">${t('classes.enrolledStudents')}:</span>
-                        <span class="font-bold text-primary">${cls.studentCount} students (${cls.activeStudentCount} active)</span>
+                        <span class="font-bold text-primary" data-class-count="${cls.id}">${cls.studentCount ?? '…'} students (${cls.activeStudentCount ?? '…'} active)</span>
                       </div>
                     </div>
                   </div>
@@ -244,6 +246,26 @@ export const ClassesPage = {
     `;
 
     this.bindEvents();
+    this.loadStudentCounts();
+  },
+
+  async loadStudentCounts() {
+    const classes = [...this.state.classes];
+    try {
+      const counts = await ClassService.getStudentCountsByClass(classes);
+      if (!this.container?.isConnected || this.container.dataset.pageRoute !== 'classes') return;
+
+      const countElements = [...this.container.querySelectorAll('[data-class-count]')];
+      for (const cls of this.state.classes) {
+        const count = counts.get(cls.id) || { total: 0, active: 0 };
+        cls.studentCount = count.total;
+        cls.activeStudentCount = count.active;
+        const countElement = countElements.find(element => element.dataset.classCount === String(cls.id));
+        if (countElement) countElement.textContent = `${count.total} students (${count.active} active)`;
+      }
+    } catch (err) {
+      console.warn('Could not load classroom student counts:', err);
+    }
   },
 
   bindEvents() {

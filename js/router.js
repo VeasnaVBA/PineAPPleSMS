@@ -15,15 +15,15 @@ const routes = {
   registration: () => import('./pages/registration.js?v=3.0.99').then((module) => module.RegistrationPage),
   promotion: () => import('./pages/promotion.js?v=3.0.99').then((module) => module.PromotionPage),
   schools: () => import('./pages/schools.js?v=3.1.16').then((module) => module.SchoolsPage),
-  classes: () => import('./pages/classes.js?v=3.1.37').then((module) => module.ClassesPage),
+  classes: () => import('./pages/classes.js?v=3.1.38').then((module) => module.ClassesPage),
   teachers: () => import('./pages/teachers.js?v=3.1.20').then((module) => module.TeachersPage),
   officerTeachers: () => import('./pages/officerTeachers.js?v=3.2.02').then((module) => module.OfficerTeachersPage),
   subjects: () => import('./pages/subjects.js?v=3.0.99').then((module) => module.SubjectsPage),
-  students: () => import('./pages/students.js?v=3.2.08').then((module) => module.StudentsPage),
+  students: () => import('./pages/students.js?v=3.2.09').then((module) => module.StudentsPage),
   attendance: () => import('./pages/attendance.js?v=3.1.17').then((module) => module.AttendancePage),
   scores: () => import('./pages/scores.js?v=3.2.08').then((module) => module.ScoresPage),
   reports: () => import('./pages/reports.js?v=3.1.15').then((module) => module.ReportsPage),
-  settings: () => import('./pages/settings.js?v=3.0.99').then((module) => module.SettingsPage),
+  settings: () => import('./pages/settings.js?v=3.1.00').then((module) => module.SettingsPage),
   users: () => import('./pages/users.js?v=3.0.99').then((module) => module.UsersPage),
   'download-data': () => import('./pages/downloadData.js?v=3.1.08').then((module) => module.DownloadDataPage)
 };

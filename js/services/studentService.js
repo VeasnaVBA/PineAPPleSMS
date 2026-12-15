@@ -2,6 +2,8 @@ import { db } from '../database/db.js';
 import { authService } from './authService.js';
 import { syncStateManager } from './syncStateManager.js';
 
+const studentNameCollator = new Intl.Collator(['km', 'en'], { numeric: true, sensitivity: 'base' });
+
 /**
  * Normalizes any student record (legacy or newly created) so that all 29 fields
  * exist consistently in memory without deleting or breaking old IndexedDB entries.
@@ -107,7 +109,7 @@ export function normalizeStudentRecord(raw) {
 }
 
 export const StudentService = {
-  async getAll() {
+  async getAll({ sort = true } = {}) {
     let list = await db.getAll('students');
     if (authService.isTeacher()) {
       const teacherClassId = authService.getAssignedClassId();
@@ -119,11 +121,13 @@ export const StudentService = {
       }
     }
     const normalized = list.map(normalizeStudentRecord);
-    normalized.sort((a, b) => {
-      const comp = String(a.lastNameKh || '').localeCompare(String(b.lastNameKh || ''), ['km', 'en'], { numeric: true, sensitivity: 'base' });
-      if (comp !== 0) return comp;
-      return String(a.firstNameKh || '').localeCompare(String(b.firstNameKh || ''), ['km', 'en'], { numeric: true, sensitivity: 'base' });
-    });
+    if (sort) {
+      normalized.sort((a, b) => {
+        const comp = studentNameCollator.compare(String(a.lastNameKh || ''), String(b.lastNameKh || ''));
+        if (comp !== 0) return comp;
+        return studentNameCollator.compare(String(a.firstNameKh || ''), String(b.firstNameKh || ''));
+      });
+    }
     return normalized;
   },
 

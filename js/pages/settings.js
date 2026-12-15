@@ -15,7 +15,6 @@ import { ThemeColorModal } from '../components/themeColorModal.js';
 import { getIcon } from '../components/icons.js';
 import { toast } from '../components/toast.js';
 import { db, getDatabaseMode, getLocalDatabaseName, selectLocalDatabaseFile, setDatabaseMode } from '../database/db.js';
-import { UsersPage } from './users.js';
 import { syncStateManager, AUTO_SAVE_PRESETS } from '../services/syncStateManager.js';
 
 export const SettingsPage = {
@@ -44,15 +43,14 @@ export const SettingsPage = {
       container.querySelector('[data-online]').onclick = () => { setDatabaseMode('online'); window.location.reload(); };
       return;
     }
-    const [dbInfo, academicYears, activeYear] = await Promise.all([
-      SettingsService.getDatabaseInfo(),
+    const [academicYears, activeYear] = await Promise.all([
       SettingsService.getAcademicYears(),
       SettingsService.getActiveAcademicYear()
     ]);
     const autoBackup = BackupService.getAutoBackupInterval();
     const currentAutoSaveInterval = syncStateManager.getAutoSyncInterval();
     const databaseMode = getDatabaseMode();
-    const localDatabaseName = await getLocalDatabaseName();
+    const localDatabaseName = databaseMode === 'offline' ? await getLocalDatabaseName() : '';
 
     container.innerHTML = `
       <div class="space-y-6 max-w-4xl animate-fade-in pb-16 select-none">
@@ -554,19 +552,19 @@ export const SettingsPage = {
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
             <div class="p-3 rounded-lg bg-muted/40 border border-border/60">
               <span class="text-[11px] text-muted-foreground uppercase font-medium tracking-wider">${t('settings.studentsCount')}</span>
-              <p class="text-xl font-bold text-foreground mt-1">${dbInfo.counts.students}</p>
+              <p class="text-xl font-bold text-foreground mt-1" data-db-count="students">—</p>
             </div>
             <div class="p-3 rounded-lg bg-muted/40 border border-border/60">
               <span class="text-[11px] text-muted-foreground uppercase font-medium tracking-wider">${t('settings.teachersCount')}</span>
-              <p class="text-xl font-bold text-foreground mt-1">${dbInfo.counts.teachers}</p>
+              <p class="text-xl font-bold text-foreground mt-1" data-db-count="teachers">—</p>
             </div>
             <div class="p-3 rounded-lg bg-muted/40 border border-border/60">
               <span class="text-[11px] text-muted-foreground uppercase font-medium tracking-wider">${t('settings.classesCount')}</span>
-              <p class="text-xl font-bold text-foreground mt-1">${dbInfo.counts.classes}</p>
+              <p class="text-xl font-bold text-foreground mt-1" data-db-count="classes">—</p>
             </div>
             <div class="p-3 rounded-lg bg-muted/40 border border-border/60">
               <span class="text-[11px] text-muted-foreground uppercase font-medium tracking-wider">Attendance Logs</span>
-              <p class="text-xl font-bold text-foreground mt-1">${dbInfo.counts.attendance}</p>
+              <p class="text-xl font-bold text-foreground mt-1" data-db-count="attendance">—</p>
             </div>
           </div>
 
@@ -593,6 +591,25 @@ export const SettingsPage = {
     `;
 
     this.bindEvents(container);
+
+    const loadDatabaseCounts = async () => {
+      if (this.container !== container || !container.isConnected || container.dataset.pageRoute !== 'settings') return;
+      try {
+        const dbInfo = await SettingsService.getDatabaseInfo();
+        if (this.container !== container || !container.isConnected || container.dataset.pageRoute !== 'settings') return;
+        for (const [name, count] of Object.entries(dbInfo.counts)) {
+          const countElement = container.querySelector(`[data-db-count="${name}"]`);
+          if (countElement) countElement.textContent = String(count);
+        }
+      } catch (err) {
+        console.warn('Could not load database counts:', err);
+      }
+    };
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(loadDatabaseCounts, { timeout: 1800 });
+    } else {
+      window.setTimeout(loadDatabaseCounts, 600);
+    }
   },
 
   bindEvents(container) {
@@ -936,8 +953,13 @@ export const SettingsPage = {
     });
 
     // Reset Accounts / App (Admin Danger Zone)
-    container.querySelector('#btn-settings-admin-reset')?.addEventListener('click', () => {
-      UsersPage.openAdminResetModal();
+    container.querySelector('#btn-settings-admin-reset')?.addEventListener('click', async () => {
+      try {
+        const { UsersPage } = await import('./users.js?v=3.0.99');
+        UsersPage.openAdminResetModal();
+      } catch (err) {
+        toast.error(err.message || 'Could not load account management tools.');
+      }
     });
   },
 
