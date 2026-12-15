@@ -5585,7 +5585,7 @@ export const ScoresPage = {
                style="width: 100% !important; min-height: 281mm !important; height: 281mm !important; position: relative !important; box-sizing: border-box !important; background: #ffffff !important; padding: 13mm 14mm 11mm 14mm !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; overflow: hidden !important; font-family: 'Khmer OS Siemreap', 'Siemreap', sans-serif;">
 
             <!-- Double page border: heavier outer line and thin inner line -->
-            <div class="honor-roll-page-border" style="position: absolute; inset: 6mm; border: 2px solid ${honorBoxPreferences.color}; pointer-events: none; z-index: 1;"></div>
+            <div class="honor-roll-page-border" style="position: absolute; inset: 6mm; border: 4px solid ${honorBoxPreferences.color}; pointer-events: none; z-index: 1;"></div>
             <div class="honor-roll-page-border" style="position: absolute; inset: 7.5mm; border: 1px solid ${honorBoxPreferences.color}; pointer-events: none; z-index: 1;"></div>
 
             <!-- 1. TOP HEADER + ARCHED TITLE BLOCK -->
