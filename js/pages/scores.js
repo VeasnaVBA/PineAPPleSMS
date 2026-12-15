@@ -4630,6 +4630,7 @@ export const ScoresPage = {
       }
     } catch (_) {}
     let honorBoxMoveEnabled = false;
+    let honorBoxSelectedSlot = null;
 
     const saveHonorBoxPreferences = () => {
       try { localStorage.setItem(honorBoxStorageKey, JSON.stringify(honorBoxPreferences)); } catch (_) {}
@@ -4807,8 +4808,10 @@ export const ScoresPage = {
         card.style.setProperty('box-shadow', style.shadow, 'important');
         card.style.setProperty('background', style.background, 'important');
         card.style.setProperty('border-color', honorBoxPreferences.color, 'important');
-        card.style.cursor = honorBoxMoveEnabled ? 'grab' : '';
-        card.style.touchAction = honorBoxMoveEnabled ? 'none' : '';
+        card.style.cursor = honorBoxMoveEnabled ? 'move' : '';
+        card.style.touchAction = '';
+        card.style.outline = honorBoxMoveEnabled && card.dataset.slotIndex === honorBoxSelectedSlot ? '2px solid #2563eb' : '';
+        card.style.outlineOffset = honorBoxMoveEnabled && card.dataset.slotIndex === honorBoxSelectedSlot ? '4px' : '';
         const ornament = card.querySelector('svg[aria-hidden="true"]');
         if (ornament) {
           ornament.style.display = style.ornament ? 'block' : 'none';
@@ -4823,34 +4826,65 @@ export const ScoresPage = {
         const startX = Number(savedPosition.x) || 0;
         const startY = Number(savedPosition.y) || 0;
         card.style.transform = `translate(${startX}px, ${startY}px)`;
-        if (!honorBoxMoveEnabled) return;
+        let moveHandle = card.querySelector('[data-honor-box-handle]');
+        if (honorBoxMoveEnabled && !moveHandle) {
+          moveHandle = document.createElement('span');
+          moveHandle.dataset.honorBoxHandle = 'true';
+          moveHandle.className = 'print:hidden';
+          moveHandle.textContent = '✥';
+          moveHandle.title = isKm ? 'ចុចហើយអូសដើម្បីផ្លាស់ទីប្រអប់' : 'Click and drag to move this box';
+          moveHandle.setAttribute('aria-hidden', 'true');
+          Object.assign(moveHandle.style, {
+            position: 'absolute', top: '-13px', right: '-13px', width: '26px', height: '26px',
+            display: 'grid', placeItems: 'center', border: '2px solid #ffffff', borderRadius: '6px',
+            background: '#2563eb', color: '#ffffff', fontSize: '18px', lineHeight: '1',
+            boxShadow: '0 1px 5px #0005', zIndex: '20', cursor: 'move'
+          });
+          card.appendChild(moveHandle);
+        }
+        if (moveHandle) moveHandle.style.display = honorBoxMoveEnabled ? 'grid' : 'none';
+      });
+    };
 
-        let dragStart = null;
-        card.addEventListener('pointerdown', (event) => {
-          if (event.button !== 0) return;
-          event.stopPropagation();
-          dragStart = { pointerX: event.clientX, pointerY: event.clientY, x: startX, y: startY };
-          card.style.cursor = 'grabbing';
-          card.setPointerCapture(event.pointerId);
-          event.preventDefault();
+    const bindHonorRollBoxEditor = (viewer) => {
+      const scaler = viewer?.scalerElement;
+      if (!scaler || scaler.dataset.honorBoxEditorBound === 'true') return;
+      scaler.dataset.honorBoxEditorBound = 'true';
+
+      scaler.addEventListener('mousedown', (event) => {
+        if (!honorBoxMoveEnabled || event.button !== 0) return;
+        const card = event.target.closest('.honor-roll-student-card');
+        if (!card || !scaler.contains(card)) return;
+        event.preventDefault();
+        event.stopPropagation();
+
+        honorBoxSelectedSlot = card.dataset.slotIndex;
+        scaler.querySelectorAll('.honor-roll-student-card').forEach((box) => {
+          box.style.outline = box === card ? '2px solid #2563eb' : '';
+          box.style.outlineOffset = box === card ? '4px' : '';
         });
-        card.addEventListener('pointermove', (event) => {
-          if (!dragStart) return;
-          event.stopPropagation();
-          const x = dragStart.x + event.clientX - dragStart.pointerX;
-          const y = dragStart.y + event.clientY - dragStart.pointerY;
+        const savedPosition = honorBoxPreferences.positions[honorBoxSelectedSlot] || { x: 0, y: 0 };
+        const startX = Number(savedPosition.x) || 0;
+        const startY = Number(savedPosition.y) || 0;
+        const startMouseX = event.clientX;
+        const startMouseY = event.clientY;
+        const zoom = Math.max(0.1, Number(viewer.settings?.zoom) / 100 || 1);
+        card.style.cursor = 'grabbing';
+
+        const onMouseMove = (moveEvent) => {
+          const x = startX + (moveEvent.clientX - startMouseX) / zoom;
+          const y = startY + (moveEvent.clientY - startMouseY) / zoom;
           card.style.transform = `translate(${x}px, ${y}px)`;
-          honorBoxPreferences.positions[slot] = { x: Math.round(x), y: Math.round(y) };
-        });
-        const finishDrag = (event) => {
-          if (!dragStart) return;
-          event.stopPropagation();
-          dragStart = null;
-          card.style.cursor = 'grab';
+          honorBoxPreferences.positions[honorBoxSelectedSlot] = { x: Math.round(x), y: Math.round(y) };
+        };
+        const onMouseUp = () => {
+          card.style.cursor = 'move';
+          window.removeEventListener('mousemove', onMouseMove);
+          window.removeEventListener('mouseup', onMouseUp);
           saveHonorBoxPreferences();
         };
-        card.addEventListener('pointerup', finishDrag);
-        card.addEventListener('pointercancel', finishDrag);
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('mouseup', onMouseUp, { once: true });
       });
     };
 
@@ -4862,7 +4896,7 @@ export const ScoresPage = {
 
       if (!showHonorPhotos) {
         return `
-          <div class="honor-roll-student-card flex items-center justify-center select-none" data-slot-index="${slotIdx}" data-student-id="${escapeHtml(studentId)}" style="position: relative; width: 290px; min-height: 112px; box-sizing: border-box; gap: 14px; padding: 12px 18px; border: 2px solid #15803d; border-radius: 2px; background: #ffffff; box-shadow: none; overflow: hidden;">
+          <div class="honor-roll-student-card flex items-center justify-center select-none" data-slot-index="${slotIdx}" data-student-id="${escapeHtml(studentId)}" style="position: relative; width: 290px; min-height: 112px; box-sizing: border-box; gap: 14px; padding: 12px 18px; border: 2px solid #15803d; border-radius: 2px; background: #ffffff; box-shadow: none; overflow: visible;">
             <svg aria-hidden="true" viewBox="0 0 290 112" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;">
               <rect data-box-accent x="3" y="3" width="284" height="106" fill="none" stroke="#1e3a8a" stroke-width="1" />
               <g data-box-accent fill="none" stroke="#16803c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -4943,7 +4977,7 @@ export const ScoresPage = {
       `;
     };
 
-    await ReportViewer.open({
+    const honorRollViewer = await ReportViewer.open({
       reportKey: 'score_honor_roll_top5',
       title: isKm ? 'តារាងកិត្តិយស (Top 5)' : 'Top 5 Monthly Honor Roll',
       alwaysFresh: true,
@@ -5606,5 +5640,6 @@ export const ScoresPage = {
         });
       }
     });
+    bindHonorRollBoxEditor(honorRollViewer);
   }
 };
