@@ -5371,15 +5371,15 @@ export const ScoresPage = {
               </div>
 
               <!-- Row 2 (Middle Left & Right): Rank ២ (left) & Rank ៣ (right) -->
-              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: ${showHonorPhotos ? '470px' : '530px'}; margin: -12px auto 0 auto;">
+              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 565px; margin: -12px auto 0 auto;">
                 ${renderStudentHonorCard(top5[1], top5[1]?.rank || 2, 1)}
                 ${renderStudentHonorCard(top5[2], top5[2]?.rank || 3, 2)}
               </div>
 
-              <!-- Row 3 (Bottom Wide Left & Right): Rank ៥ (left) & Rank ៤ (right) matching reference image -->
+              <!-- Row 3 (Bottom Left & Right): Rank ៤ (left) & Rank ៥ (right), aligned with row 2 -->
               <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 565px; margin: 4px auto 0 auto;">
-                ${renderStudentHonorCard(top5[4], top5[4]?.rank || 5, 4)}
                 ${renderStudentHonorCard(top5[3], top5[3]?.rank || 4, 3)}
+                ${renderStudentHonorCard(top5[4], top5[4]?.rank || 5, 4)}
               </div>
             </div>
 
