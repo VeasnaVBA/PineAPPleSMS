@@ -5706,7 +5706,7 @@ export const ScoresPage = {
             <!-- 3. FOOTER DATES & SIGNATURES -->
             <div style="position: relative; z-index: 5; width: 100%; margin-top: 2px; transform: translateY(-89px);">
               <!-- Lunar & Solar Date Block (Right Half) -->
-              <div class="text-center" style="width: 60%; margin-left: auto; margin-bottom: 4px;">
+              <div class="text-center" style="width: 100%; margin: 0 auto 4px auto; text-align: center !important;">
                 <p id="honor-roll-lunar-date"
                    contenteditable="true"
                    spellcheck="false"
