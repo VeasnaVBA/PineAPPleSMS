@@ -4605,6 +4605,7 @@ export const ScoresPage = {
     let selectedReportDate = new Date();
     let showHonorPhotos = false;
     let currentClassName = '';
+    let currentClassTeacherName = '';
     const honorBoxStorageKey = 'pineapple-honor-roll-box-layout-v1';
     const honorBoxStyles = {
       floral: { label: '1 · Green floral', color: '#16803c', border: '2px solid', radius: '2px', shadow: 'none', background: '#ffffff', ornament: true },
@@ -5468,6 +5469,7 @@ export const ScoresPage = {
       renderContent: async (contentContainer, viewer) => {
         const clsObj = classes.find(c => String(c.id).trim() === String(selectedClassId).trim()) || classes[0];
         currentClassName = clsObj?.name || '—';
+        currentClassTeacherName = clsObj?.teacherNameKhmer || clsObj?.teacherNameEnglish || '';
 
         const data = await ScoreService.getMasterScoreSheet({
           classId: selectedClassId,
@@ -5706,7 +5708,7 @@ export const ScoresPage = {
             <!-- 3. FOOTER DATES & SIGNATURES -->
             <div style="position: relative; z-index: 5; width: 100%; margin-top: 2px; transform: translateY(-89px);">
               <!-- Lunar & Solar Date Block (Right Half) -->
-              <div class="text-center" style="width: 100%; margin: 0 auto 4px auto; text-align: center !important;">
+              <div class="text-center" style="width: 50%; margin: 0 0 4px auto; text-align: center !important;">
                 <p id="honor-roll-lunar-date"
                    contenteditable="true"
                    spellcheck="false"
@@ -5732,6 +5734,7 @@ export const ScoresPage = {
                 <div class="flex flex-col items-center">
                   <p class="font-khmer-muol" style="font-family: 'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', cursive, sans-serif !important; font-size: 10px !important; color: #0f296b !important; line-height: 1.8 !important;">គ្រូបន្ទុកថ្នាក់</p>
                   <div style="height: 52px;"></div>
+                  <p id="honor-roll-class-teacher-name" contenteditable="true" spellcheck="false" class="font-khmer-muol outline-none focus:ring-1 focus:ring-primary/40 rounded px-1 cursor-text" style="font-family: 'Khmer OS Moul Light', 'Khmer OS Muol Light', 'Moul', cursive, sans-serif !important; font-size: 10px !important; color: #0f296b !important; line-height: 1.8 !important;">${escapeHtml(currentClassTeacherName)}</p>
                 </div>
               </div>
             </div>
