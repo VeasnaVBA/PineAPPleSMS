@@ -5045,6 +5045,7 @@ export const ScoresPage = {
       reportKey: 'score_honor_roll_top5',
       title: isKm ? 'តារាងកិត្តិយស (Top 5)' : 'Top 5 Monthly Honor Roll',
       alwaysFresh: true,
+      hideFormattingToolbar: true,
       defaultOrientation: 'portrait',
       defaultPaperSize: 'A4',
       defaultMargins: { top: 6, bottom: 6, left: 6, right: 6 },

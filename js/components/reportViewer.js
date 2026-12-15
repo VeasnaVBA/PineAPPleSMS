@@ -49,6 +49,7 @@ export class ReportViewer {
    * @param {Object} [options.defaultMargins] - { top: 15, bottom: 15, left: 15, right: 15 } in mm
    * @param {string} [options.defaultFontFamily='Kantumruy Pro'] - Base font
    * @param {number} [options.defaultFontSize=11] - Base font size in pt
+   * @param {boolean} [options.hideFormattingToolbar=false] - Hide the generic editing toolbar for focused reports
    * @param {Function} [options.renderHeaderControls] - (container, viewer) => void
    * @param {Function} options.renderContent - async (paperContainer, viewer) => void
    * @param {Function} [options.onClose] - Callback when closed
@@ -69,6 +70,7 @@ export class ReportViewer {
       defaultMargins: options.defaultMargins || { top: 15, bottom: 15, left: 15, right: 15 },
       defaultFontFamily: options.defaultFontFamily || 'Kantumruy Pro',
       defaultFontSize: options.defaultFontSize || 10,
+      hideFormattingToolbar: options.hideFormattingToolbar === true,
       renderHeaderControls: options.renderHeaderControls || null,
       renderContent: options.renderContent || (() => {}),
       alwaysFresh: options.alwaysFresh !== undefined ? options.alwaysFresh : true,
@@ -1200,6 +1202,11 @@ export class ReportViewer {
     `;
 
     document.body.appendChild(this.overlay);
+
+    if (this.options.hideFormattingToolbar) {
+      const formattingToolbar = this.overlay.querySelector('.report-viewer-toolbar');
+      if (formattingToolbar) formattingToolbar.style.setProperty('display', 'none', 'important');
+    }
 
     // Get references
     this.paperElement = this.overlay.querySelector('#rv-paper-sheet');
