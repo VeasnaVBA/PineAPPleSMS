@@ -5645,18 +5645,18 @@ export const ScoresPage = {
             <!-- 2. TOP 5 STUDENTS PYRAMID / DIAMOND LAYOUT -->
             <div style="position: relative; z-index: 5; display: flex; flex-direction: column; justify-content: center; gap: 6px; margin-top: 2px; margin-bottom: 4px;">
               <!-- Row 1 (Top Center): Rank ១ -->
-              <div style="display: flex; justify-content: center; width: 100%;">
+              <div style="display: flex; justify-content: center; width: 100%; transform: translateY(-24px);">
                 ${renderStudentHonorCard(top5[0], top5[0]?.rank || 1, 0)}
               </div>
 
               <!-- Row 2 (Middle Left & Right): Rank ២ (left) & Rank ៣ (right) -->
-              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 640px; margin: 28px auto 0 auto;">
+              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 640px; margin: 44px auto 0 auto;">
                 ${renderStudentHonorCard(top5[1], top5[1]?.rank || 2, 1)}
                 ${renderStudentHonorCard(top5[2], top5[2]?.rank || 3, 2)}
               </div>
 
               <!-- Row 3 (Bottom Left & Right): Rank ៤ (left) & Rank ៥ (right), aligned with row 2 -->
-              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 640px; margin: 28px auto 0 auto;">
+              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 640px; margin: 44px auto 0 auto;">
                 ${renderStudentHonorCard(top5[3], top5[3]?.rank || 4, 3)}
                 ${renderStudentHonorCard(top5[4], top5[4]?.rank || 5, 4)}
               </div>
