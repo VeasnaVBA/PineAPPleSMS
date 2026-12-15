@@ -5612,7 +5612,6 @@ export const ScoresPage = {
                style="width: 100% !important; min-height: 281mm !important; height: 281mm !important; position: relative !important; box-sizing: border-box !important; background: #ffffff !important; padding: 13mm 14mm 11mm 14mm !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; overflow: hidden !important; font-family: 'Khmer OS Siemreap', 'Siemreap', sans-serif;">
 
             <!-- Double page border and four traditional Khmer corner flourishes -->
-            <div class="honor-roll-page-border" style="position: absolute; inset: 4mm; border: 2px solid ${honorBoxPreferences.color}; pointer-events: none; z-index: 1;"></div>
             <div class="honor-roll-page-border" style="position: absolute; inset: 6mm; border: 1px solid ${honorBoxPreferences.color}; pointer-events: none; z-index: 1;"></div>
             <div style="position: absolute; top: 2.2mm; left: 2.2mm; z-index: 2; pointer-events: none;">${getRedCornerOrnamentSvg('tl', honorBoxPreferences.color)}</div>
             <div style="position: absolute; top: 2.2mm; right: 2.2mm; z-index: 2; pointer-events: none;">${getRedCornerOrnamentSvg('tr', honorBoxPreferences.color)}</div>
