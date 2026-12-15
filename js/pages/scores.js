@@ -4783,14 +4783,14 @@ export const ScoresPage = {
     };
 
     // Traditional Khmer Red Ornate Corner Flourish SVG (ក្បាច់ជ្រុងក្រហម)
-    const getRedCornerOrnamentSvg = (position) => {
+    const getRedCornerOrnamentSvg = (position, color = '#dc1e28') => {
       let transform = '';
       if (position === 'tr') transform = 'scale(-1, 1)';
       else if (position === 'bl') transform = 'scale(1, -1)';
       else if (position === 'br') transform = 'scale(-1, -1)';
       return `
-        <svg viewBox="0 0 110 110" width="76" height="76" xmlns="http://www.w3.org/2000/svg" style="transform: ${transform}; display: block; pointer-events: none;">
-          <g fill="#dc1e28">
+        <svg class="honor-roll-corner-ornament" viewBox="0 0 110 110" width="76" height="76" xmlns="http://www.w3.org/2000/svg" style="transform: ${transform}; display: block; pointer-events: none;">
+          <g data-honor-frame-accent fill="${color}">
             <!-- Outer Corner Spine -->
             <path d="M0,0 L110,0 L102,5.5 L5.5,5.5 L5.5,102 L0,110 Z"/>
             <!-- Corner Medallion & Traditional Khmer Kanok Flourishes -->
@@ -4799,8 +4799,8 @@ export const ScoresPage = {
             <!-- Inner Accent Dots & Scroll -->
             <circle cx="34" cy="34" r="3.2" fill="#ffffff"/>
             <circle cx="21" cy="21" r="2.5" fill="#ffffff"/>
-            <circle cx="48" cy="20" r="2" fill="#dc1e28"/>
-            <circle cx="20" cy="48" r="2" fill="#dc1e28"/>
+            <circle data-honor-frame-accent cx="48" cy="20" r="2" fill="${color}"/>
+            <circle data-honor-frame-accent cx="20" cy="48" r="2" fill="${color}"/>
           </g>
         </svg>
       `;
@@ -5084,6 +5084,12 @@ export const ScoresPage = {
         controlsContainer.querySelector('#rv-honor-box-color')?.addEventListener('input', (event) => {
           honorBoxPreferences.color = event.target.value;
           const style = honorBoxStyles[honorBoxPreferences.style] || honorBoxStyles.floral;
+          viewer?.scalerElement?.querySelectorAll('.honor-roll-page-border').forEach((border) => {
+            border.style.borderColor = honorBoxPreferences.color;
+          });
+          viewer?.scalerElement?.querySelectorAll('[data-honor-frame-accent]').forEach((shape) => {
+            shape.setAttribute('fill', honorBoxPreferences.color);
+          });
           viewer?.scalerElement?.querySelectorAll('.honor-roll-student-card').forEach((card) => {
             card.style.setProperty('border', `${style.border} ${honorBoxPreferences.color}`, 'important');
             card.style.setProperty('border-color', honorBoxPreferences.color, 'important');
@@ -5605,12 +5611,13 @@ export const ScoresPage = {
           <div class="moeys-report-document honor-roll-document mx-auto"
                style="width: 100% !important; min-height: 281mm !important; height: 281mm !important; position: relative !important; box-sizing: border-box !important; background: #ffffff !important; padding: 13mm 14mm 11mm 14mm !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; overflow: hidden !important; font-family: 'Khmer OS Siemreap', 'Siemreap', sans-serif;">
 
-            <!-- Red Ornate Border Line & 4 Traditional Khmer Corner Flourishes -->
-            <div style="position: absolute; inset: 4mm; border: 2px solid #dc1e28; pointer-events: none; z-index: 1;"></div>
-            <div style="position: absolute; top: 2.2mm; left: 2.2mm; z-index: 2; pointer-events: none;">${getRedCornerOrnamentSvg('tl')}</div>
-            <div style="position: absolute; top: 2.2mm; right: 2.2mm; z-index: 2; pointer-events: none;">${getRedCornerOrnamentSvg('tr')}</div>
-            <div style="position: absolute; bottom: 2.2mm; left: 2.2mm; z-index: 2; pointer-events: none;">${getRedCornerOrnamentSvg('bl')}</div>
-            <div style="position: absolute; bottom: 2.2mm; right: 2.2mm; z-index: 2; pointer-events: none;">${getRedCornerOrnamentSvg('br')}</div>
+            <!-- Double page border and four traditional Khmer corner flourishes -->
+            <div class="honor-roll-page-border" style="position: absolute; inset: 4mm; border: 2px solid ${honorBoxPreferences.color}; pointer-events: none; z-index: 1;"></div>
+            <div class="honor-roll-page-border" style="position: absolute; inset: 6mm; border: 1px solid ${honorBoxPreferences.color}; pointer-events: none; z-index: 1;"></div>
+            <div style="position: absolute; top: 2.2mm; left: 2.2mm; z-index: 2; pointer-events: none;">${getRedCornerOrnamentSvg('tl', honorBoxPreferences.color)}</div>
+            <div style="position: absolute; top: 2.2mm; right: 2.2mm; z-index: 2; pointer-events: none;">${getRedCornerOrnamentSvg('tr', honorBoxPreferences.color)}</div>
+            <div style="position: absolute; bottom: 2.2mm; left: 2.2mm; z-index: 2; pointer-events: none;">${getRedCornerOrnamentSvg('bl', honorBoxPreferences.color)}</div>
+            <div style="position: absolute; bottom: 2.2mm; right: 2.2mm; z-index: 2; pointer-events: none;">${getRedCornerOrnamentSvg('br', honorBoxPreferences.color)}</div>
 
             <!-- 1. TOP HEADER + ARCHED TITLE BLOCK -->
             <div style="position: relative; z-index: 5;">
