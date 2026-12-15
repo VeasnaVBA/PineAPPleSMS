@@ -4605,6 +4605,35 @@ export const ScoresPage = {
     let selectedReportDate = new Date();
     let showHonorPhotos = true;
     let currentClassName = '';
+    const honorBoxStorageKey = 'pineapple-honor-roll-box-layout-v1';
+    const honorBoxStyles = {
+      floral: { label: '1 · Green floral', border: '2px solid', radius: '2px', shadow: 'none', background: '#ffffff', ornament: true },
+      double: { label: '2 · Royal double', border: '4px double', radius: '0px', shadow: 'none', background: '#ffffff', ornament: false },
+      gold: { label: '3 · Classic gold', border: '3px ridge', radius: '5px', shadow: '0 2px 6px #b7791f44', background: '#fffdf5', ornament: false },
+      red: { label: '4 · Khmer red', border: '3px solid', radius: '0px', shadow: 'inset 0 0 0 3px #ffffff', background: '#fffafa', ornament: true },
+      dotted: { label: '5 · Dotted', border: '3px dotted', radius: '10px', shadow: 'none', background: '#ffffff', ornament: false },
+      dashed: { label: '6 · Dashed', border: '3px dashed', radius: '4px', shadow: 'none', background: '#ffffff', ornament: false },
+      rounded: { label: '7 · Soft rounded', border: '2px solid', radius: '20px', shadow: '0 3px 10px #0f172a22', background: '#ffffff', ornament: false },
+      shadow: { label: '8 · Raised card', border: '2px solid', radius: '8px', shadow: '0 5px 14px #0f172a33', background: '#ffffff', ornament: false },
+      elegant: { label: '9 · Elegant corner', border: '5px double', radius: '12px', shadow: 'inset 0 0 0 2px #ffffff', background: '#fffdfd', ornament: true },
+      modern: { label: '10 · Modern gradient', border: '3px solid', radius: '14px', shadow: '0 3px 10px #0f172a22', background: 'linear-gradient(135deg, #ffffff, #f1f5f9)', ornament: false }
+    };
+    let honorBoxPreferences = { style: 'floral', color: '#16803c', positions: {} };
+    try {
+      const savedBoxPreferences = JSON.parse(localStorage.getItem(honorBoxStorageKey) || 'null');
+      if (savedBoxPreferences && typeof savedBoxPreferences === 'object') {
+        honorBoxPreferences = {
+          style: honorBoxStyles[savedBoxPreferences.style] ? savedBoxPreferences.style : 'floral',
+          color: /^#[0-9a-f]{6}$/i.test(savedBoxPreferences.color || '') ? savedBoxPreferences.color : '#16803c',
+          positions: savedBoxPreferences.positions && typeof savedBoxPreferences.positions === 'object' ? savedBoxPreferences.positions : {}
+        };
+      }
+    } catch (_) {}
+    let honorBoxMoveEnabled = false;
+
+    const saveHonorBoxPreferences = () => {
+      try { localStorage.setItem(honorBoxStorageKey, JSON.stringify(honorBoxPreferences)); } catch (_) {}
+    };
 
     const periods = ScoreService.getEvaluationPeriods();
     const months = periods.filter(p => p.group === 'month');
@@ -4769,6 +4798,59 @@ export const ScoresPage = {
     };
 
     // Ornate Blue & Gold Name Plaque SVG + Label (ស្លាកឈ្មោះសិស្សពូកែ)
+    const decorateHonorRollBoxes = (root) => {
+      root.querySelectorAll('.honor-roll-student-card').forEach((card) => {
+        const style = honorBoxStyles[honorBoxPreferences.style] || honorBoxStyles.floral;
+        card.dataset.frameStyle = honorBoxPreferences.style;
+        card.style.setProperty('border', `${style.border} ${honorBoxPreferences.color}`, 'important');
+        card.style.setProperty('border-radius', style.radius, 'important');
+        card.style.setProperty('box-shadow', style.shadow, 'important');
+        card.style.setProperty('background', style.background, 'important');
+        card.style.setProperty('border-color', honorBoxPreferences.color, 'important');
+        card.style.cursor = honorBoxMoveEnabled ? 'grab' : '';
+        card.style.touchAction = honorBoxMoveEnabled ? 'none' : '';
+        const ornament = card.querySelector('svg[aria-hidden="true"]');
+        if (ornament) {
+          ornament.style.display = style.ornament ? 'block' : 'none';
+          ornament.querySelectorAll('[data-box-accent]').forEach((shape) => {
+            shape.setAttribute('stroke', honorBoxPreferences.color);
+            if (shape.dataset.boxFillAccent === 'true') shape.setAttribute('fill', honorBoxPreferences.color);
+          });
+        }
+
+        const slot = card.dataset.slotIndex;
+        const savedPosition = honorBoxPreferences.positions[slot] || { x: 0, y: 0 };
+        const startX = Number(savedPosition.x) || 0;
+        const startY = Number(savedPosition.y) || 0;
+        card.style.transform = `translate(${startX}px, ${startY}px)`;
+        if (!honorBoxMoveEnabled) return;
+
+        let dragStart = null;
+        card.addEventListener('pointerdown', (event) => {
+          if (event.button !== 0 || event.target.closest('[contenteditable="true"]')) return;
+          dragStart = { pointerX: event.clientX, pointerY: event.clientY, x: startX, y: startY };
+          card.style.cursor = 'grabbing';
+          card.setPointerCapture(event.pointerId);
+          event.preventDefault();
+        });
+        card.addEventListener('pointermove', (event) => {
+          if (!dragStart) return;
+          const x = dragStart.x + event.clientX - dragStart.pointerX;
+          const y = dragStart.y + event.clientY - dragStart.pointerY;
+          card.style.transform = `translate(${x}px, ${y}px)`;
+          honorBoxPreferences.positions[slot] = { x: Math.round(x), y: Math.round(y) };
+        });
+        const finishDrag = () => {
+          if (!dragStart) return;
+          dragStart = null;
+          card.style.cursor = 'grab';
+          saveHonorBoxPreferences();
+        };
+        card.addEventListener('pointerup', finishDrag);
+        card.addEventListener('pointercancel', finishDrag);
+      });
+    };
+
     const renderStudentHonorCard = (stu, rankNum, slotIdx) => {
       const rankKh = toKhmerNumerals(rankNum);
       const fullName = stu?.khmerFullName || stu?.englishName || 'ឈ្មោះសិស្ស';
@@ -4779,14 +4861,14 @@ export const ScoresPage = {
         return `
           <div class="honor-roll-student-card flex items-center justify-center select-none" data-slot-index="${slotIdx}" data-student-id="${escapeHtml(studentId)}" style="position: relative; width: 290px; min-height: 112px; box-sizing: border-box; gap: 14px; padding: 12px 18px; border: 2px solid #15803d; border-radius: 2px; background: #ffffff; box-shadow: none; overflow: hidden;">
             <svg aria-hidden="true" viewBox="0 0 290 112" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;">
-              <rect x="3" y="3" width="284" height="106" fill="none" stroke="#1e3a8a" stroke-width="1" />
-              <g fill="none" stroke="#16803c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <rect data-box-accent x="3" y="3" width="284" height="106" fill="none" stroke="#1e3a8a" stroke-width="1" />
+              <g data-box-accent fill="none" stroke="#16803c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M5 35 C18 31 12 16 31 5 C32 22 49 15 61 5 M5 50 C18 43 20 23 34 12 M35 5 C39 18 52 21 66 16" />
                 <path d="M285 35 C272 31 278 16 259 5 C258 22 241 15 229 5 M285 50 C272 43 270 23 256 12 M255 5 C251 18 238 21 224 16" />
                 <path d="M5 77 C18 81 12 96 31 107 C32 90 49 97 61 107 M5 62 C18 69 20 89 34 100 M35 107 C39 94 52 91 66 96" />
                 <path d="M285 77 C272 81 278 96 259 107 C258 90 241 97 229 107 M285 62 C272 69 270 89 256 100 M255 107 C251 94 238 91 224 96" />
               </g>
-              <g fill="#2f9e59" stroke="#1e3a8a" stroke-width="0.8">
+              <g data-box-accent data-box-fill-accent="true" fill="#2f9e59" stroke="#1e3a8a" stroke-width="0.8">
                 <circle cx="17" cy="17" r="3" /><circle cx="273" cy="17" r="3" />
                 <circle cx="17" cy="95" r="3" /><circle cx="273" cy="95" r="3" />
                 <path d="M43 9 C49 2 56 3 59 8 C53 13 47 13 43 9Z" />
@@ -4890,6 +4972,19 @@ export const ScoresPage = {
               <option value="photos" ${showHonorPhotos ? 'selected' : ''}>${isKm ? 'មានរូបភាព' : 'With photos'}</option>
               <option value="names" ${!showHonorPhotos ? 'selected' : ''}>${isKm ? 'លេខ និងឈ្មោះ' : 'Number and name'}</option>
             </select>
+          </div>
+
+          <div class="flex items-center gap-1.5 text-xs font-khmer print:hidden" style="padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc;">
+            <span class="text-muted-foreground whitespace-nowrap">${isKm ? 'រចនាប្រអប់:' : 'Box style:'}</span>
+            <select id="rv-honor-box-style" aria-label="Honor roll box style" class="h-8 py-0 px-2 rounded-md border border-input bg-card text-xs font-medium text-foreground cursor-pointer box-border">
+              ${Object.entries(honorBoxStyles).map(([key, style]) => `<option value="${key}" ${key === honorBoxPreferences.style ? 'selected' : ''}>${style.label}</option>`).join('')}
+            </select>
+            <label class="flex items-center gap-1 text-muted-foreground whitespace-nowrap" title="Change box frame color">
+              ${isKm ? 'ពណ៌:' : 'Color:'}
+              <input id="rv-honor-box-color" type="color" aria-label="Honor roll box color" value="${honorBoxPreferences.color}" class="h-7 w-8 p-0.5 border border-input rounded cursor-pointer bg-card" />
+            </label>
+            <button id="rv-honor-box-move" type="button" aria-pressed="${honorBoxMoveEnabled}" class="h-8 px-2 rounded-md border border-input ${honorBoxMoveEnabled ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground'} hover:bg-muted text-xs font-semibold whitespace-nowrap">${honorBoxMoveEnabled ? (isKm ? 'បិទការផ្លាស់ទី' : 'Done moving') : (isKm ? 'ផ្លាស់ទីប្រអប់' : 'Move boxes')}</button>
+            <button id="rv-honor-box-reset" type="button" class="h-8 px-2 rounded-md border border-input bg-card hover:bg-muted text-xs font-medium text-foreground whitespace-nowrap">${isKm ? 'កំណត់ឡើងវិញ' : 'Reset'}</button>
           </div>
 
           <!-- School Filter -->
@@ -5013,6 +5108,26 @@ export const ScoresPage = {
 
         controlsContainer.querySelector('#rv-honor-version')?.addEventListener('change', async (e) => {
           showHonorPhotos = e.target.value === 'photos';
+          if (viewer) await viewer.refreshContent(false);
+        });
+
+        controlsContainer.querySelector('#rv-honor-box-style')?.addEventListener('change', async (e) => {
+          honorBoxPreferences.style = honorBoxStyles[e.target.value] ? e.target.value : 'floral';
+          saveHonorBoxPreferences();
+          if (viewer) await viewer.refreshContent(false);
+        });
+        controlsContainer.querySelector('#rv-honor-box-color')?.addEventListener('change', async (e) => {
+          honorBoxPreferences.color = /^#[0-9a-f]{6}$/i.test(e.target.value) ? e.target.value : '#16803c';
+          saveHonorBoxPreferences();
+          if (viewer) await viewer.refreshContent(false);
+        });
+        controlsContainer.querySelector('#rv-honor-box-move')?.addEventListener('click', async () => {
+          honorBoxMoveEnabled = !honorBoxMoveEnabled;
+          if (viewer) await viewer.refreshContent(false);
+        });
+        controlsContainer.querySelector('#rv-honor-box-reset')?.addEventListener('click', async () => {
+          honorBoxPreferences.positions = {};
+          saveHonorBoxPreferences();
           if (viewer) await viewer.refreshContent(false);
         });
 
@@ -5434,6 +5549,8 @@ export const ScoresPage = {
             </div>
           </div>
         `;
+
+        decorateHonorRollBoxes(contentContainer);
 
         // Bind Click-to-Upload Student Photo on all 5 Portrait Frames
         const photoFileInput = contentContainer.querySelector('#honor-roll-photo-file-input');
