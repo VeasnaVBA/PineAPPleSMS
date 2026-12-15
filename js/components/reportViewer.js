@@ -50,6 +50,7 @@ export class ReportViewer {
    * @param {string} [options.defaultFontFamily='Kantumruy Pro'] - Base font
    * @param {number} [options.defaultFontSize=11] - Base font size in pt
    * @param {boolean} [options.hideFormattingToolbar=false] - Hide the generic editing toolbar for focused reports
+   * @param {boolean} [options.hidePageBadges=false] - Hide page counters in focused reports
    * @param {Function} [options.renderHeaderControls] - (container, viewer) => void
    * @param {Function} options.renderContent - async (paperContainer, viewer) => void
    * @param {Function} [options.onClose] - Callback when closed
@@ -71,6 +72,7 @@ export class ReportViewer {
       defaultFontFamily: options.defaultFontFamily || 'Kantumruy Pro',
       defaultFontSize: options.defaultFontSize || 10,
       hideFormattingToolbar: options.hideFormattingToolbar === true,
+      hidePageBadges: options.hidePageBadges === true,
       renderHeaderControls: options.renderHeaderControls || null,
       renderContent: options.renderContent || (() => {}),
       alwaysFresh: options.alwaysFresh !== undefined ? options.alwaysFresh : true,
@@ -1720,6 +1722,10 @@ export class ReportViewer {
    */
   updatePageBadges() {
     if (!this.scalerElement) return;
+    if (this.options.hidePageBadges) {
+      this.scalerElement.querySelectorAll('.rv-page-badge').forEach(badge => badge.remove());
+      return;
+    }
     const sheets = this.scalerElement.querySelectorAll('.a4-sheet-page, .report-viewer-sheet');
     sheets.forEach((sh, idx) => {
       sh.querySelectorAll('.rv-page-badge').forEach(b => b.remove());

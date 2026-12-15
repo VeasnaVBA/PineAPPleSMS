@@ -5046,6 +5046,7 @@ export const ScoresPage = {
       title: isKm ? 'តារាងកិត្តិយស (Top 5)' : 'Top 5 Monthly Honor Roll',
       alwaysFresh: true,
       hideFormattingToolbar: true,
+      hidePageBadges: true,
       defaultOrientation: 'portrait',
       defaultPaperSize: 'A4',
       defaultMargins: { top: 6, bottom: 6, left: 6, right: 6 },
@@ -5682,7 +5683,7 @@ export const ScoresPage = {
             </div>
 
             <!-- 3. FOOTER DATES & SIGNATURES -->
-            <div style="position: relative; z-index: 5; width: 100%; margin-top: 2px; transform: translateY(-60px);">
+            <div style="position: relative; z-index: 5; width: 100%; margin-top: 2px; transform: translateY(-84px);">
               <!-- Lunar & Solar Date Block (Right Half) -->
               <div class="text-center" style="width: 60%; margin-left: auto; margin-bottom: 4px;">
                 <p id="honor-roll-lunar-date"
